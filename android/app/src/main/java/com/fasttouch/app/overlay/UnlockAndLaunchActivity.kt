@@ -101,7 +101,7 @@ class UnlockAndLaunchActivity : Activity() {
             val opts = if ((target.flags and Intent.FLAG_ACTIVITY_NO_ANIMATION) != 0) {
                 ActivityOptions.makeCustomAnimation(this, R.anim.no_anim, R.anim.no_anim).toBundle()
             } else {
-                ActivityOptions.makeCustomAnimation(this, R.anim.app_enter, R.anim.no_anim).toBundle()
+                ActivityOptions.makeCustomAnimation(this, R.anim.app_enter, R.anim.app_exit).toBundle()
             }
             startActivity(target, opts)
         } catch (_: Exception) {

@@ -127,15 +127,18 @@ data class PermissionState(
 
 @Stable
 class AppController(private val context: Context) {
-    var installedApps by mutableStateOf<List<InstalledApp>>(emptyList())
+    private val initialApps = FastTouchRepository.peekCachedApps()
+    var installedApps by mutableStateOf(initialApps ?: emptyList())
         private set
-    var appsMap by mutableStateOf<Map<String, InstalledApp>>(emptyMap())
+    var appsMap by mutableStateOf(initialApps?.associateBy { it.packageName } ?: emptyMap())
         private set
     var settings by mutableStateOf(FastTouchRepository.loadSettings(context))
         private set
-    var gestures by mutableStateOf<List<GestureBinding>>(emptyList())
+    var gestures by mutableStateOf(
+        if (initialApps != null) FastTouchRepository.loadGestures(context, initialApps) else emptyList()
+    )
         private set
-    var loaded by mutableStateOf(false)
+    var loaded by mutableStateOf(initialApps != null)
         private set
     var permissions by mutableStateOf(readPermissions())
         private set

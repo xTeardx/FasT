@@ -37,6 +37,8 @@ object FastTouchRepository {
     @Volatile
     private var gesturesCache: List<GestureBinding>? = null
 
+    fun peekCachedApps(): List<InstalledApp>? = appsCache
+
     /** Cached list of launchable apps. Pass [forceRefresh] after installs/uninstalls. */
     fun loadInstalledApps(context: Context, forceRefresh: Boolean = false): List<InstalledApp> {
         val cached = appsCache

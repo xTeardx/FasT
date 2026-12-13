@@ -79,7 +79,8 @@ class GestureOverlayView(
     companion object {
         private const val ENTER_MS = 200f
         private const val EXIT_DISMISS_MS = 200L
-        private const val EXIT_LAUNCH_MS = 160L
+        private const val EXIT_LAUNCH_MS = 140L
+        private const val EXIT_LAUNCH_SCRIM_MS = 75f
         private const val NO_MATCH_HOLD_MS = 620L
         private const val CLOUD_IDLE_TIMEOUT_MS = 7000L
         private const val ICON_STAGGER_MS = 38L
@@ -680,7 +681,9 @@ class GestureOverlayView(
             ExitKind.LAUNCH -> EXIT_LAUNCH_MS
             ExitKind.NO_MATCH -> NO_MATCH_HOLD_MS + EXIT_DISMISS_MS
         }
-        onExitStarted()
+        if (kind != ExitKind.LAUNCH) {
+            onExitStarted()
+        }
     }
 
     // ------------------------------------------------------------------ frame
@@ -773,7 +776,12 @@ class GestureOverlayView(
         val enter = easeOutCubic((now - createdAt) / ENTER_MS)
         val exitT = exitProgress(now)
         val exitFade = 1f - easeOutCubic(exitT)
-        val global = enter * exitFade
+        val bgExitFade = if (phase == Phase.EXITING && exitKind == ExitKind.LAUNCH) {
+            1f - easeOutCubic(((now - exitAt) / EXIT_LAUNCH_SCRIM_MS).coerceIn(0f, 1f))
+        } else {
+            exitFade
+        }
+        val global = enter * bgExitFade
 
         // 1. Scrim + breathing Circle-to-Search aurora
         scrimPaint.color = Color.argb((150 * global).toInt(), 6, 8, 12)
@@ -837,12 +845,13 @@ class GestureOverlayView(
         if (phase == Phase.EXITING && exitKind == ExitKind.LAUNCH) {
             launchBitmap?.let { bmp ->
                 val t = ((now - exitAt) / EXIT_LAUNCH_MS.toFloat()).coerceIn(0f, 1f)
-                val s = 1f + 0.9f * easeOutCubic(t)
+                val eased = easeOutCubic(t)
+                val s = 1f + 0.45f * eased
                 val r = bmp.width / 2f * s
                 iconHaloPaint.color = Color.WHITE
-                iconHaloPaint.alpha = (90 * (1f - t)).toInt()
-                canvas.drawCircle(launchX, launchY, r * 1.25f, iconHaloPaint)
-                iconPaint.alpha = (255 * (1f - easeOutCubic(t))).toInt()
+                iconHaloPaint.alpha = (64 * (1f - eased)).toInt()
+                canvas.drawCircle(launchX, launchY, r * 1.18f, iconHaloPaint)
+                iconPaint.alpha = (235 * (1f - eased)).toInt()
                 tmpRect.set(launchX - r, launchY - r, launchX + r, launchY + r)
                 canvas.drawBitmap(bmp, null, tmpRect, iconPaint)
                 iconPaint.alpha = 255
@@ -868,7 +877,11 @@ class GestureOverlayView(
     private fun drawStrokes(canvas: Canvas, now: Long, tSec: Float, exitFade: Float) {
         if (strokes.isEmpty()) return
         val strokeAlpha = if (strokeFadeFrom > 0L) {
-            val fadeMs = if (exitKind == ExitKind.NO_MATCH && phase == Phase.EXITING) 520f else 240f
+            val fadeMs = when {
+                phase == Phase.EXITING && exitKind == ExitKind.NO_MATCH -> 520f
+                phase == Phase.EXITING && exitKind == ExitKind.LAUNCH -> 85f
+                else -> 240f
+            }
             1f - easeOutCubic((now - strokeFadeFrom) / fadeMs)
         } else 1f
         val a = (strokeAlpha * exitFade).coerceIn(0f, 1f)

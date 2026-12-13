@@ -373,7 +373,7 @@ class OverlayController(
             return
         }
         try {
-            val opts = ActivityOptions.makeCustomAnimation(context, R.anim.app_enter, R.anim.no_anim).toBundle()
+            val opts = ActivityOptions.makeCustomAnimation(context, R.anim.app_enter, R.anim.app_exit).toBundle()
             context.startActivity(launchIntent, opts)
         } catch (_: Exception) {
         }
