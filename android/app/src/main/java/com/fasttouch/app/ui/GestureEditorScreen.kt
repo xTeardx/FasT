@@ -1,6 +1,11 @@
 package com.fasttouch.app.ui
 
+import android.app.Activity
+import android.content.ComponentName
+import android.content.Intent
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
@@ -43,13 +48,14 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Apps
+import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Draw
 import androidx.compose.material.icons.rounded.ErrorOutline
-import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.RestartAlt
 import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Shortcut
 import androidx.compose.material.icons.rounded.WarningAmber
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -64,6 +70,7 @@ import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -80,15 +87,22 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.fasttouch.app.R
 import com.fasttouch.app.data.BindingMode
+import com.fasttouch.app.data.FastTouchRepository
 import com.fasttouch.app.data.GestureAccentPalette
 import com.fasttouch.app.data.GestureBinding
 import com.fasttouch.app.data.InstalledApp
+import com.fasttouch.app.data.ShortcutProvider
+import com.fasttouch.app.data.SystemAction
 import com.fasttouch.app.engine.GestureRecognizer
 import com.fasttouch.app.engine.GestureTemplate
 import com.fasttouch.app.engine.Point
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 private const val MAX_FOLDER_APPS = 8
 private const val MIN_SAMPLE_LENGTH = 40f
+
+private enum class EditorTargetTab { APPS, SHORTCUTS, ACTIONS }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -103,22 +117,73 @@ fun GestureEditorScreen(
     BackHandler(onBack = onCancel)
     val context = LocalContext.current
 
+    var targetTab by remember {
+        mutableStateOf(
+            when {
+                initial?.systemAction != null -> EditorTargetTab.ACTIONS
+                !initial?.shortcutUri.isNullOrBlank() -> EditorTargetTab.SHORTCUTS
+                else -> EditorTargetTab.APPS
+            }
+        )
+    }
     var name by remember { mutableStateOf(initial?.name ?: "") }
-    var mode by remember { mutableStateOf(initial?.mode ?: BindingMode.APP) }
     var accent by remember {
         mutableStateOf(initial?.accentColor ?: GestureAccentPalette[existing.size % GestureAccentPalette.size])
     }
     var selected by remember { mutableStateOf(initial?.packages ?: emptyList()) }
+    var selectedAction by remember { mutableStateOf(initial?.systemAction) }
+    var shortcutUri by remember { mutableStateOf(initial?.shortcutUri) }
+    var shortcutLabel by remember { mutableStateOf(initial?.shortcutLabel) }
+    var shortcutPackage by remember { mutableStateOf(initial?.shortcutPackage) }
+
     var samples by remember { mutableStateOf(initial?.samples ?: emptyList()) }
     var strokes by remember { mutableStateOf<List<List<Point>>>(emptyList()) }
     var query by remember { mutableStateOf("") }
     var error by remember { mutableStateOf<String?>(null) }
     var conflict by remember { mutableStateOf<String?>(null) }
+    var pendingShortcutProvider by remember { mutableStateOf<ShortcutProvider?>(null) }
+
+    var shortcutProviders by remember { mutableStateOf<List<ShortcutProvider>>(emptyList()) }
+    LaunchedEffect(Unit) {
+        shortcutProviders = withContext(Dispatchers.IO) {
+            FastTouchRepository.loadShortcutProviders(context)
+        }
+    }
+
+    @Suppress("DEPRECATION")
+    val shortcutLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { res ->
+        val provider = pendingShortcutProvider
+        pendingShortcutProvider = null
+        if (res.resultCode == Activity.RESULT_OK) {
+            val data = res.data
+            val launchIntent: Intent? = data?.getParcelableExtra(Intent.EXTRA_SHORTCUT_INTENT)
+            val label = data?.getStringExtra(Intent.EXTRA_SHORTCUT_NAME)?.takeIf { it.isNotBlank() }
+                ?: provider?.label
+            if (launchIntent != null) {
+                shortcutUri = launchIntent.toUri(Intent.URI_INTENT_SCHEME)
+                shortcutLabel = label
+                shortcutPackage = provider?.packageName
+                if (name.isBlank() && !label.isNullOrBlank()) {
+                    name = label
+                }
+                error = null
+            }
+        }
+    }
 
     val appsMap = remember(installedApps) { installedApps.associateBy { it.packageName } }
-    val filtered = remember(installedApps, query) {
+    val filteredApps = remember(installedApps, query) {
         if (query.isBlank()) installedApps
         else installedApps.filter { it.label.contains(query.trim(), ignoreCase = true) }
+    }
+    val filteredShortcuts = remember(shortcutProviders, query) {
+        val q = query.trim()
+        if (q.isEmpty()) shortcutProviders
+        else shortcutProviders.filter {
+            it.label.contains(q, ignoreCase = true) || it.appLabel.contains(q, ignoreCase = true)
+        }
     }
 
     fun checkConflict(candidate: List<List<Point>>) {
@@ -130,9 +195,7 @@ fun GestureEditorScreen(
 
     fun toggleApp(pkg: String) {
         error = null
-        selected = if (mode == BindingMode.APP) {
-            listOf(pkg)
-        } else if (pkg in selected) {
+        selected = if (pkg in selected) {
             selected - pkg
         } else if (selected.size < MAX_FOLDER_APPS) {
             selected + pkg
@@ -142,32 +205,89 @@ fun GestureEditorScreen(
     fun save() {
         val allSamples = samples.toMutableList()
         if (GestureRecognizer.computeTotalLength(strokes) >= MIN_SAMPLE_LENGTH) allSamples.add(strokes)
-        val pkgs = if (mode == BindingMode.APP) selected.take(1) else selected
-        val finalName = name.trim().ifEmpty {
-            if (mode == BindingMode.APP) pkgs.firstOrNull()?.let { appsMap[it]?.label } ?: "" else ""
+        if (allSamples.isEmpty()) {
+            error = context.getString(R.string.editor_err_draw)
+            return
         }
-        error = when {
-            allSamples.isEmpty() -> context.getString(R.string.editor_err_draw)
-            pkgs.isEmpty() -> context.getString(
-                if (mode == BindingMode.APP) R.string.editor_err_pick_app else R.string.editor_err_pick_folder
-            )
-            mode == BindingMode.FOLDER && pkgs.size < 2 -> context.getString(R.string.editor_err_folder_min)
-            finalName.isEmpty() -> context.getString(R.string.editor_err_folder_name)
-            else -> null
+
+        when (targetTab) {
+            EditorTargetTab.APPS -> {
+                if (selected.isEmpty()) {
+                    error = context.getString(R.string.editor_err_pick_app)
+                    return
+                }
+                val autoMode = if (selected.size == 1) BindingMode.APP else BindingMode.FOLDER
+                val finalName = name.trim().ifEmpty {
+                    if (autoMode == BindingMode.APP) appsMap[selected.first()]?.label ?: "" else ""
+                }
+                if (finalName.isEmpty()) {
+                    error = context.getString(R.string.editor_err_folder_name)
+                    return
+                }
+                onSave(
+                    GestureBinding(
+                        id = initial?.id ?: "gesture-${System.currentTimeMillis()}",
+                        name = finalName,
+                        label = finalName.take(2).uppercase(),
+                        accentColor = accent,
+                        samples = allSamples,
+                        packages = selected,
+                        mode = autoMode
+                    )
+                )
+            }
+
+            EditorTargetTab.SHORTCUTS -> {
+                val uri = shortcutUri
+                if (uri.isNullOrBlank()) {
+                    error = context.getString(R.string.editor_err_pick_shortcut)
+                    return
+                }
+                val finalName = name.trim().ifEmpty { shortcutLabel ?: "" }
+                if (finalName.isEmpty()) {
+                    error = context.getString(R.string.editor_err_pick_shortcut)
+                    return
+                }
+                onSave(
+                    GestureBinding(
+                        id = initial?.id ?: "gesture-${System.currentTimeMillis()}",
+                        name = finalName,
+                        label = finalName.take(2).uppercase(),
+                        accentColor = accent,
+                        samples = allSamples,
+                        packages = emptyList(),
+                        mode = BindingMode.APP,
+                        shortcutUri = uri,
+                        shortcutLabel = shortcutLabel ?: finalName,
+                        shortcutPackage = shortcutPackage
+                    )
+                )
+            }
+
+            EditorTargetTab.ACTIONS -> {
+                val action = selectedAction
+                if (action == null) {
+                    error = context.getString(R.string.editor_err_pick_action)
+                    return
+                }
+                val finalName = name.trim().ifEmpty { context.getString(systemActionLabelRes(action)) }
+                onSave(
+                    GestureBinding(
+                        id = initial?.id ?: "gesture-${System.currentTimeMillis()}",
+                        name = finalName,
+                        label = finalName.take(2).uppercase(),
+                        accentColor = accent,
+                        samples = allSamples,
+                        packages = emptyList(),
+                        mode = BindingMode.APP,
+                        systemAction = action
+                    )
+                )
+            }
         }
-        if (error != null) return
-        onSave(
-            GestureBinding(
-                id = initial?.id ?: "gesture-${System.currentTimeMillis()}",
-                name = finalName,
-                label = finalName.take(2).uppercase(),
-                accentColor = accent,
-                samples = allSamples,
-                packages = pkgs,
-                mode = mode
-            )
-        )
     }
+
+    val isFolderSelection = targetTab == EditorTargetTab.APPS && selected.size >= 2
 
     Surface(color = MaterialTheme.colorScheme.surface, modifier = Modifier.fillMaxSize()) {
         Column(
@@ -176,7 +296,6 @@ fun GestureEditorScreen(
                 .statusBarsPadding()
                 .imePadding()
         ) {
-            // Top bar
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -235,7 +354,7 @@ fun GestureEditorScreen(
                             onStrokeEnd = { checkConflict(strokes) },
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(230.dp)
+                                .height(220.dp)
                         ) {
                             if (strokes.isEmpty()) {
                                 Column(
@@ -302,40 +421,49 @@ fun GestureEditorScreen(
                     )
                 }
 
-                // ---- Action
+                // ---- Target type (Apps / Shortcuts / Actions)
                 fullSpan("action-label") { SectionLabel(stringResource(R.string.editor_section_action)) }
                 fullSpan("action") {
                     Column {
                         SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
                             SegmentedButton(
-                                selected = mode == BindingMode.APP,
+                                selected = targetTab == EditorTargetTab.APPS,
                                 onClick = {
-                                    mode = BindingMode.APP
-                                    selected = selected.take(1)
+                                    targetTab = EditorTargetTab.APPS
                                     error = null
                                 },
-                                shape = SegmentedButtonDefaults.itemShape(0, 2),
-                                icon = { Icon(Icons.Rounded.Apps, null, modifier = Modifier.size(18.dp)) },
-                                label = { Text(stringResource(R.string.editor_mode_app)) }
+                                shape = SegmentedButtonDefaults.itemShape(0, 3),
+                                icon = { Icon(Icons.Rounded.Apps, null, modifier = Modifier.size(16.dp)) },
+                                label = { Text(stringResource(R.string.editor_tab_apps), maxLines = 1) }
                             )
                             SegmentedButton(
-                                selected = mode == BindingMode.FOLDER,
+                                selected = targetTab == EditorTargetTab.SHORTCUTS,
                                 onClick = {
-                                    mode = BindingMode.FOLDER
+                                    targetTab = EditorTargetTab.SHORTCUTS
                                     error = null
                                 },
-                                shape = SegmentedButtonDefaults.itemShape(1, 2),
-                                icon = { Icon(Icons.Rounded.Folder, null, modifier = Modifier.size(18.dp)) },
-                                label = { Text(stringResource(R.string.editor_mode_folder)) }
+                                shape = SegmentedButtonDefaults.itemShape(1, 3),
+                                icon = { Icon(Icons.Rounded.Shortcut, null, modifier = Modifier.size(16.dp)) },
+                                label = { Text(stringResource(R.string.editor_tab_shortcuts), maxLines = 1) }
+                            )
+                            SegmentedButton(
+                                selected = targetTab == EditorTargetTab.ACTIONS,
+                                onClick = {
+                                    targetTab = EditorTargetTab.ACTIONS
+                                    error = null
+                                },
+                                shape = SegmentedButtonDefaults.itemShape(2, 3),
+                                icon = { Icon(Icons.Rounded.Bolt, null, modifier = Modifier.size(16.dp)) },
+                                label = { Text(stringResource(R.string.editor_tab_actions), maxLines = 1) }
                             )
                         }
                         Spacer(Modifier.height(8.dp))
-                        AnimatedContent(targetState = mode, label = "mode-hint") { m ->
+                        AnimatedContent(targetState = targetTab, label = "tab-hint") { t ->
                             Text(
-                                if (m == BindingMode.APP) {
-                                    stringResource(R.string.editor_hint_app)
-                                } else {
-                                    stringResource(R.string.editor_hint_folder, MAX_FOLDER_APPS)
+                                when (t) {
+                                    EditorTargetTab.APPS -> stringResource(R.string.editor_hint_auto_apps, MAX_FOLDER_APPS)
+                                    EditorTargetTab.SHORTCUTS -> stringResource(R.string.editor_hint_shortcuts)
+                                    EditorTargetTab.ACTIONS -> stringResource(R.string.editor_hint_actions)
                                 },
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -356,18 +484,22 @@ fun GestureEditorScreen(
                         label = {
                             Text(
                                 stringResource(
-                                    if (mode == BindingMode.APP) R.string.editor_name_optional
-                                    else R.string.editor_name_folder
+                                    if (isFolderSelection) R.string.editor_name_folder
+                                    else R.string.editor_name_optional
                                 )
                             )
                         },
                         placeholder = {
                             Text(
-                                if (mode == BindingMode.APP) {
-                                    selected.firstOrNull()?.let { appsMap[it]?.label }
-                                        ?: stringResource(R.string.editor_placeholder_app)
-                                } else {
-                                    stringResource(R.string.editor_placeholder_folder)
+                                when {
+                                    isFolderSelection -> stringResource(R.string.editor_placeholder_folder)
+                                    targetTab == EditorTargetTab.ACTIONS && selectedAction != null ->
+                                        stringResource(systemActionLabelRes(selectedAction!!))
+                                    targetTab == EditorTargetTab.SHORTCUTS && !shortcutLabel.isNullOrBlank() ->
+                                        shortcutLabel!!
+                                    targetTab == EditorTargetTab.APPS && selected.size == 1 ->
+                                        appsMap[selected.first()]?.label ?: stringResource(R.string.editor_placeholder_app)
+                                    else -> stringResource(R.string.editor_placeholder_app)
                                 }
                             )
                         },
@@ -409,10 +541,10 @@ fun GestureEditorScreen(
                     }
                 }
 
-                // ---- Selected strip (folder)
+                // ---- Selected strip (auto folder when 2+ apps picked)
                 fullSpan("selected") {
                     AnimatedVisibility(
-                        visible = mode == BindingMode.FOLDER && selected.isNotEmpty(),
+                        visible = isFolderSelection,
                         enter = expandVertically(Motion.spatial()) + fadeIn(),
                         exit = shrinkVertically(Motion.spatial()) + fadeOut()
                     ) {
@@ -448,27 +580,153 @@ fun GestureEditorScreen(
                     }
                 }
 
-                fullSpan("search") {
-                    OutlinedTextField(
-                        value = query,
-                        onValueChange = { query = it },
-                        leadingIcon = { Icon(Icons.Rounded.Search, null) },
-                        placeholder = { Text(stringResource(R.string.editor_search_app)) },
-                        singleLine = true,
-                        shape = CircleShape,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(top = 6.dp)
-                    )
-                }
+                when (targetTab) {
+                    EditorTargetTab.APPS -> {
+                        fullSpan("search") {
+                            OutlinedTextField(
+                                value = query,
+                                onValueChange = { query = it },
+                                leadingIcon = { Icon(Icons.Rounded.Search, null) },
+                                placeholder = { Text(stringResource(R.string.editor_search_app)) },
+                                singleLine = true,
+                                shape = CircleShape,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(top = 6.dp)
+                            )
+                        }
+                        items(filteredApps, key = { it.packageName }) { app ->
+                            AppPickerCell(
+                                app = app,
+                                selected = app.packageName in selected,
+                                order = if (selected.size >= 2) selected.indexOf(app.packageName) + 1 else 0,
+                                onClick = { toggleApp(app.packageName) }
+                            )
+                        }
+                    }
 
-                items(filtered, key = { it.packageName }) { app ->
-                    AppPickerCell(
-                        app = app,
-                        selected = app.packageName in selected,
-                        order = if (mode == BindingMode.FOLDER) selected.indexOf(app.packageName) + 1 else 0,
-                        onClick = { toggleApp(app.packageName) }
-                    )
+                    EditorTargetTab.SHORTCUTS -> {
+                        if (!shortcutUri.isNullOrBlank()) {
+                            fullSpan("picked-shortcut") {
+                                Pill(
+                                    text = stringResource(R.string.editor_shortcut_selected, shortcutLabel ?: ""),
+                                    container = MaterialTheme.colorScheme.primaryContainer,
+                                    content = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    icon = Icons.Rounded.Check
+                                )
+                            }
+                        }
+                        fullSpan("search-shortcuts") {
+                            OutlinedTextField(
+                                value = query,
+                                onValueChange = { query = it },
+                                leadingIcon = { Icon(Icons.Rounded.Search, null) },
+                                placeholder = { Text(stringResource(R.string.editor_search_app)) },
+                                singleLine = true,
+                                shape = CircleShape,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(top = 4.dp)
+                            )
+                        }
+                        if (filteredShortcuts.isEmpty()) {
+                            fullSpan("no-shortcuts") {
+                                Text(
+                                    stringResource(R.string.editor_shortcut_none),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.padding(12.dp)
+                                )
+                            }
+                        } else {
+                            items(
+                                filteredShortcuts,
+                                key = { "${it.packageName}/${it.activityName}" },
+                                span = { GridItemSpan(maxLineSpan) }
+                            ) { sp ->
+                                val isPicked = shortcutPackage == sp.packageName && !shortcutUri.isNullOrBlank()
+                                ExpressiveCard(
+                                    shape = RoundedCornerShape(22.dp),
+                                    color = if (isPicked) MaterialTheme.colorScheme.primaryContainer
+                                    else MaterialTheme.colorScheme.surfaceContainerLow,
+                                    onClick = {
+                                        pendingShortcutProvider = sp
+                                        val intent = Intent(Intent.ACTION_CREATE_SHORTCUT).apply {
+                                            component = ComponentName(sp.packageName, sp.activityName)
+                                        }
+                                        shortcutLauncher.launch(intent)
+                                    }
+                                ) {
+                                    Row(
+                                        modifier = Modifier.padding(14.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                    ) {
+                                        AppDrawableIcon(sp.icon, 40, cacheKey = "sc_${sp.packageName}_${sp.activityName}")
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text(sp.label, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                            Text(
+                                                "${sp.appLabel} · ${stringResource(R.string.editor_shortcut_tap_hint)}",
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                        }
+                                        if (isPicked) {
+                                            Icon(Icons.Rounded.Check, null, tint = MaterialTheme.colorScheme.primary)
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    EditorTargetTab.ACTIONS -> {
+                        items(
+                            SystemAction.entries,
+                            key = { it.id },
+                            span = { GridItemSpan(2) }
+                        ) { action ->
+                            val isSel = selectedAction == action
+                            val bg by animateColorAsState(
+                                if (isSel) MaterialTheme.colorScheme.primaryContainer
+                                else MaterialTheme.colorScheme.surfaceContainerLow,
+                                Motion.effects(),
+                                label = "act-bg"
+                            )
+                            val fg = if (isSel) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
+                            ExpressiveCard(
+                                shape = RoundedCornerShape(24.dp),
+                                color = bg,
+                                onClick = {
+                                    selectedAction = action
+                                    error = null
+                                }
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 16.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    IconBadge(
+                                        icon = systemActionIcon(action),
+                                        tint = fg,
+                                        container = fg.copy(alpha = 0.10f),
+                                        size = 36.dp,
+                                        shape = CircleShape
+                                    )
+                                    Text(
+                                        stringResource(systemActionLabelRes(action)),
+                                        style = MaterialTheme.typography.titleSmall,
+                                        color = fg,
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                            }
+                        }
+                    }
                 }
 
                 fullSpan("bottom") { Spacer(Modifier.navigationBarsPadding()) }

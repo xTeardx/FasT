@@ -22,6 +22,7 @@ import com.fasttouch.app.data.FastTouchSettings
 import com.fasttouch.app.data.GestureBinding
 import com.fasttouch.app.data.InstalledApp
 import com.fasttouch.app.data.SelectionMode
+import com.fasttouch.app.data.SystemAction
 import com.fasttouch.app.engine.GestureRecognizer
 import com.fasttouch.app.engine.GestureTemplate
 import com.fasttouch.app.engine.Point
@@ -46,6 +47,8 @@ class GestureOverlayView(
     private var gestures: List<GestureBinding>,
     private var settings: FastTouchSettings,
     private val onLaunchPackage: (String) -> Unit,
+    private val onExecuteSystemAction: (SystemAction) -> Unit,
+    private val onExecuteShortcut: (String) -> Unit,
     private val onExitStarted: () -> Unit,
     private val onFinished: () -> Unit
 ) : View(context) {
@@ -482,6 +485,27 @@ class GestureOverlayView(
     }
 
     private fun handleMatch(binding: GestureBinding, anchorX: Float, anchorY: Float, isOneStroke: Boolean) {
+        if (binding.systemAction != null) {
+            haptic(confirmHaptic())
+            onExecuteSystemAction(binding.systemAction)
+            startExit(
+                if (binding.systemAction == SystemAction.SCREENSHOT) ExitKind.DISMISS else ExitKind.LAUNCH
+            )
+            return
+        }
+        val shortcut = binding.shortcutUri
+        if (!shortcut.isNullOrBlank()) {
+            haptic(confirmHaptic())
+            val iconApp = binding.shortcutPackage?.let { installedAppsMap[it] }
+            if (iconApp != null) {
+                launchBitmap = IconCache.circular(iconApp.packageName, iconApp.icon, dp(64f).toInt())
+                launchX = anchorX
+                launchY = (anchorY - dp(56f)).coerceAtLeast(dp(72f))
+            }
+            onExecuteShortcut(shortcut)
+            startExit(ExitKind.LAUNCH)
+            return
+        }
         val apps = binding.packages.mapNotNull { installedAppsMap[it] }
         if (apps.isEmpty()) {
             showNoMatch(context.getString(R.string.overlay_app_not_found), anchorX, anchorY)

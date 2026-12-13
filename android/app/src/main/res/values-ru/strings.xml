@@ -160,4 +160,33 @@
     <string name="editor_search_app">Найти приложение</string>
     <string name="editor_sample">Образец</string>
     <string name="editor_sample_count">Образец · %1$d</string>
+
+    <!-- Quick Settings tile -->
+    <string name="tile_state_on">Вкл</string>
+    <string name="tile_state_off">Выкл</string>
+
+    <!-- Auto App/Folder & Actions / Shortcuts -->
+    <string name="badge_action">Действие</string>
+    <string name="badge_shortcut">Ярлык</string>
+    <string name="editor_tab_apps">Приложения</string>
+    <string name="editor_tab_shortcuts">Ярлыки</string>
+    <string name="editor_tab_actions">Действия</string>
+    <string name="editor_hint_auto_apps">Выбери 1 приложение — откроется сразу. Выбери 2–%1$d — соберётся папка.</string>
+    <string name="editor_hint_shortcuts">Выбери быстрый ярлык (например, Husi VPN), чтобы запускать его жестом.</string>
+    <string name="editor_hint_actions">Выбери системное действие — оно сработает сразу после жеста.</string>
+    <string name="editor_err_pick_shortcut">Выбери ярлык</string>
+    <string name="editor_err_pick_action">Выбери действие</string>
+    <string name="editor_shortcut_selected">Выбран: %1$s</string>
+    <string name="editor_shortcut_none">На устройстве нет доступных ярлыков</string>
+    <string name="editor_shortcut_tap_hint">Нажми, чтобы настроить</string>
+
+    <!-- System actions -->
+    <string name="sys_action_flashlight">Фонарик</string>
+    <string name="sys_action_wifi">Wi-Fi и интернет</string>
+    <string name="sys_action_bluetooth">Bluetooth</string>
+    <string name="sys_action_vpn">Настройки VPN</string>
+    <string name="sys_action_screenshot">Скриншот</string>
+    <string name="sys_action_lock">Блокировка экрана</string>
+    <string name="sys_action_qs">Шторка настроек</string>
+    <string name="sys_action_media">Пауза / Плей</string>
 </resources>

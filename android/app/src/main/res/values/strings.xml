@@ -158,4 +158,33 @@
     <string name="editor_search_app">Find an app</string>
     <string name="editor_sample">Sample</string>
     <string name="editor_sample_count">Sample · %1$d</string>
+
+    <!-- Quick Settings tile -->
+    <string name="tile_state_on">On</string>
+    <string name="tile_state_off">Off</string>
+
+    <!-- Auto App/Folder & Actions / Shortcuts -->
+    <string name="badge_action">Action</string>
+    <string name="badge_shortcut">Shortcut</string>
+    <string name="editor_tab_apps">Apps</string>
+    <string name="editor_tab_shortcuts">Shortcuts</string>
+    <string name="editor_tab_actions">Actions</string>
+    <string name="editor_hint_auto_apps">Pick 1 app to launch it immediately, or 2–%1$d apps for a folder.</string>
+    <string name="editor_hint_shortcuts">Pick a shortcut (e.g. Husi VPN Quick Toggle) to trigger it with a gesture.</string>
+    <string name="editor_hint_actions">Pick a built-in system action to run immediately on gesture.</string>
+    <string name="editor_err_pick_shortcut">Pick a shortcut</string>
+    <string name="editor_err_pick_action">Pick an action</string>
+    <string name="editor_shortcut_selected">Selected: %1$s</string>
+    <string name="editor_shortcut_none">No shortcuts found on this device</string>
+    <string name="editor_shortcut_tap_hint">Tap to configure</string>
+
+    <!-- System actions -->
+    <string name="sys_action_flashlight">Flashlight</string>
+    <string name="sys_action_wifi">Wi-Fi &amp; Internet</string>
+    <string name="sys_action_bluetooth">Bluetooth</string>
+    <string name="sys_action_vpn">VPN settings</string>
+    <string name="sys_action_screenshot">Screenshot</string>
+    <string name="sys_action_lock">Lock screen</string>
+    <string name="sys_action_qs">Quick settings</string>
+    <string name="sys_action_media">Play / Pause</string>
 </resources>

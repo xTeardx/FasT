@@ -79,6 +79,7 @@ import com.fasttouch.app.data.GestureBinding
 import com.fasttouch.app.data.InstalledApp
 import com.fasttouch.app.overlay.FastTouchAccessibilityService
 import com.fasttouch.app.overlay.FastTouchOverlayService
+import com.fasttouch.app.overlay.FastTouchTileService
 import com.fasttouch.app.ui.DashboardScreen
 import com.fasttouch.app.ui.FastTouchTheme
 import com.fasttouch.app.ui.GestureEditorScreen
@@ -164,6 +165,7 @@ class AppController(private val context: Context) {
         settings = next
         FastTouchRepository.saveSettings(context, next)
         FastTouchOverlayService.syncServiceState(context)
+        FastTouchTileService.requestUpdate(context)
     }
 
     fun updateGestures(next: List<GestureBinding>) {

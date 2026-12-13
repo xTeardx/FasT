@@ -60,6 +60,28 @@ object FastTouchRepository {
             .toList()
     }
 
+    fun loadShortcutProviders(context: Context): List<ShortcutProvider> {
+        val pm = context.packageManager
+        val intent = Intent(Intent.ACTION_CREATE_SHORTCUT)
+        val resolved = pm.queryIntentActivities(intent, 0)
+        return resolved
+            .asSequence()
+            .filter { it.activityInfo.exported }
+            .map { info ->
+                val appLabel = info.activityInfo.applicationInfo.loadLabel(pm).toString()
+                val label = info.loadLabel(pm).toString()
+                ShortcutProvider(
+                    packageName = info.activityInfo.packageName,
+                    activityName = info.activityInfo.name,
+                    label = label,
+                    appLabel = appLabel,
+                    icon = info.loadIcon(pm)
+                )
+            }
+            .sortedWith(compareBy({ it.appLabel.lowercase() }, { it.label.lowercase() }))
+            .toList()
+    }
+
     fun loadSettings(context: Context): FastTouchSettings {
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         val raw = prefs.getString(KEY_SETTINGS, null) ?: return FastTouchSettings()
@@ -167,7 +189,11 @@ object FastTouchRepository {
                             accentColor = obj.optLong("accentColor", 0xFF38BDF8),
                             samples = samples,
                             packages = pkgs,
-                            mode = if (obj.optString("mode") == "APP") BindingMode.APP else BindingMode.FOLDER
+                            mode = if (obj.optString("mode") == "APP") BindingMode.APP else BindingMode.FOLDER,
+                            systemAction = SystemAction.fromId(obj.optString("systemAction", "")),
+                            shortcutUri = obj.optString("shortcutUri", "").ifEmpty { null },
+                            shortcutLabel = obj.optString("shortcutLabel", "").ifEmpty { null },
+                            shortcutPackage = obj.optString("shortcutPackage", "").ifEmpty { null }
                         )
                     )
                 }
@@ -214,6 +240,10 @@ object FastTouchRepository {
                     put("samples", samplesArr)
                     put("packages", pkgsArr)
                     put("mode", g.mode.name)
+                    g.systemAction?.let { put("systemAction", it.id) }
+                    g.shortcutUri?.let { put("shortcutUri", it) }
+                    g.shortcutLabel?.let { put("shortcutLabel", it) }
+                    g.shortcutPackage?.let { put("shortcutPackage", it) }
                 }
             )
         }

@@ -294,6 +294,8 @@ class OverlayController(
             gestures = gestures,
             settings = settings,
             onLaunchPackage = { pkg -> launchPackage(pkg) },
+            onExecuteSystemAction = { action -> SystemActionExecutor.executeSystemAction(context, action) },
+            onExecuteShortcut = { uri -> SystemActionExecutor.executeShortcut(context, uri) },
             onExitStarted = { makeOverlayUntouchable() },
             onFinished = { removeOverlay() }
         )

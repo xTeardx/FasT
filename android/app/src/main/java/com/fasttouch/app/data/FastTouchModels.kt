@@ -18,6 +18,29 @@ enum class BindingMode {
     FOLDER
 }
 
+enum class SystemAction(val id: String) {
+    FLASHLIGHT("flashlight"),
+    WIFI_PANEL("wifi_panel"),
+    BLUETOOTH("bluetooth"),
+    VPN_SETTINGS("vpn_settings"),
+    SCREENSHOT("screenshot"),
+    LOCK_SCREEN("lock_screen"),
+    QUICK_SETTINGS("quick_settings"),
+    MEDIA_PLAY_PAUSE("media_play_pause");
+
+    companion object {
+        fun fromId(id: String?): SystemAction? = entries.firstOrNull { it.id == id }
+    }
+}
+
+data class ShortcutProvider(
+    val packageName: String,
+    val activityName: String,
+    val label: String,
+    val appLabel: String,
+    val icon: Drawable
+)
+
 data class TriggerZone(
     val x: Int = 56,
     val y: Int = 48,
@@ -55,7 +78,11 @@ data class GestureBinding(
     val accentColor: Long,
     val samples: List<List<List<Point>>>,
     val packages: List<String>,
-    val mode: BindingMode = BindingMode.FOLDER
+    val mode: BindingMode = BindingMode.FOLDER,
+    val systemAction: SystemAction? = null,
+    val shortcutUri: String? = null,
+    val shortcutLabel: String? = null,
+    val shortcutPackage: String? = null
 )
 
 data class InstalledApp(
