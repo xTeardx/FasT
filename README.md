@@ -4,7 +4,7 @@
 
 <br /><br />
 
-**Draw a letter anywhere in your thumb zone — launch apps, smart folders, shortcuts (like Husi VPN), or system actions in milliseconds.**
+**Draw a letter anywhere in your thumb zone — launch apps, smart folders, shortcuts (like VPN toggles), or system actions in milliseconds.**
 
 <p>
   <img src="https://img.shields.io/badge/Android-10%2B_(API_29--35)-34A853?style=for-the-badge&logo=android&logoColor=white" alt="Android 10+" />
@@ -51,8 +51,8 @@ Modern phones are huge. **FasT** puts everything you use most under your natural
   </tr>
   <tr>
     <td width="50%" valign="top">
-      <h3>🔗 App Shortcuts &amp; Husi VPN</h3>
-      <p>Supports standard Android <code>ACTION_CREATE_SHORTCUT</code> providers. Bind <b>Husi VPN Quick Toggle</b>, specific chats, or deep app actions to a single letter — no need to pull down the shade.</p>
+      <h3>🔗 App Shortcuts &amp; VPN</h3>
+      <p>Supports standard Android <code>ACTION_CREATE_SHORTCUT</code> providers. Bind a <b>VPN quick toggle</b>, specific chats, or deep app actions to a single letter — no need to pull down the shade.</p>
     </td>
     <td width="50%" valign="top">
       <h3>🎛️ 8 Built-in System Actions</h3>
@@ -90,7 +90,7 @@ flowchart LR
     B -->|"Delay 0–1500 ms"| C["$P Point-Cloud +<br/>Direction Recognizer"]
     C -->|"1 App"| D["Direct Launch Bloom"]
     C -->|"2–8 Apps"| E["Smart Pill Cloud<br/>(Tap or One-Stroke)"]
-    C -->|"Shortcut"| F["Launcher Shortcut<br/>(e.g. Husi VPN Toggle)"]
+    C -->|"Shortcut"| F["Launcher Shortcut<br/>(e.g. VPN Toggle)"]
     C -->|"Action"| G["System Action<br/>(Torch, Screenshot, Wi-Fi...)"]
 ```
 
