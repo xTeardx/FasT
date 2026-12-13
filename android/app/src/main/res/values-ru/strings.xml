@@ -1,0 +1,163 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Fast Touch</string>
+    <string name="a11y_label">Fast Touch · сквозные касания</string>
+    <string name="a11y_description">Передаёт обычные касания в зоне жестов приложениям под ней и определяет рабочий стол. Fast Touch не читает содержимое экрана.</string>
+
+    <!-- Tabs -->
+    <string name="tab_dashboard">Главная</string>
+    <string name="tab_gestures">Жесты</string>
+    <string name="tab_settings">Настройки</string>
+
+    <!-- Plurals & descriptions -->
+    <plurals name="gesture_count">
+        <item quantity="one">%d жест</item>
+        <item quantity="few">%d жеста</item>
+        <item quantity="many">%d жестов</item>
+        <item quantity="other">%d жестов</item>
+    </plurals>
+    <string name="zone_right">Правый палец</string>
+    <string name="zone_left">Левый палец</string>
+    <string name="zone_bottom">Низ экрана</string>
+    <string name="zone_custom">Своя область</string>
+    <string name="delay_instant">Мгновенно</string>
+    <string name="delay_fast_fmt">Быстро · %1$d мс</string>
+    <string name="delay_default_fmt">Стандарт · %1$d мс</string>
+    <string name="delay_relaxed_fmt">Спокойно · %1$d мс</string>
+
+    <!-- Default gestures -->
+    <string name="default_gesture_messages">Мессенджеры</string>
+    <string name="default_gesture_media">Медиа</string>
+    <string name="default_gesture_work">Работа</string>
+    <string name="default_gesture_explore">Навигация</string>
+
+    <!-- Overlay & notification -->
+    <string name="overlay_no_match">Жест не распознан</string>
+    <string name="overlay_app_not_found">Приложение не найдено</string>
+    <string name="notif_channel_name">Fast Touch Жесты</string>
+    <string name="notif_channel_desc">Фоновое распознавание жестов Fast Touch</string>
+    <string name="notif_title">Fast Touch активен</string>
+    <string name="notif_text">Рисуй жесты в своей зоне</string>
+
+    <!-- Dashboard -->
+    <string name="dash_tagline">Нарисуй — и нужное уже открыто</string>
+    <string name="dash_tile_gestures">Жесты</string>
+    <string name="dash_tile_delay">Задержка</string>
+    <string name="dash_tile_zone">Зона</string>
+    <string name="dash_tile_folder_mode">Выбор в папке</string>
+    <string name="dash_mode_tap">Тапом</string>
+    <string name="dash_mode_one_stroke">Одним движением</string>
+    <string name="dash_section_practice">Тренировка</string>
+    <string name="dash_section_your_gestures">Твои жесты</string>
+    <string name="dash_all">Все</string>
+    <string name="setup_title">Пара шагов до магии</string>
+    <string name="setup_subtitle">Выдай разрешение, чтобы Fast Touch работал без лишних ограничений</string>
+    <string name="setup_overlay_title">Поверх других окон</string>
+    <string name="setup_overlay_sub">Обязательно — чтобы рисовать на любом экране</string>
+    <string name="setup_a11y_title">Сквозные касания</string>
+    <string name="setup_a11y_sub">Обычные тапы пройдут к иконкам, а жесты будут работать только на рабочем столе</string>
+    <string name="setup_notif_title">Уведомления</string>
+    <string name="setup_notif_sub">Чтобы Android не выгружал Fast Touch</string>
+    <string name="action_done">Готово</string>
+    <string name="action_grant">Выдать</string>
+    <string name="action_enable">Включить</string>
+    <string name="hero_need_permission">Нужно разрешение</string>
+    <string name="hero_enabled">Жесты включены</string>
+    <string name="hero_disabled">Жесты выключены</string>
+    <string name="practice_hint">Попробуй нарисовать жест здесь</string>
+    <string name="practice_no_match">Не распознан — попробуй крупнее</string>
+    <string name="practice_opens_app">Откроется %1$s</string>
+    <string name="practice_opens_folder">Папка «%1$s»</string>
+    <string name="practice_fallback_app">приложение</string>
+    <string name="practice_accuracy">Точность %1$d%%</string>
+    <string name="badge_app">Приложение</string>
+    <string name="badge_folder">Папка</string>
+
+    <!-- Gestures tab -->
+    <string name="gestures_subtitle">Буква — приложение или целая папка</string>
+    <string name="gestures_new_title">Новый жест</string>
+    <string name="gestures_new_sub">Нарисуй символ и привяжи к нему действие</string>
+    <string name="action_more">Ещё</string>
+    <string name="action_edit">Изменить</string>
+    <string name="action_delete">Удалить</string>
+    <string name="gestures_reset_button">Вернуть стандартные жесты</string>
+    <string name="gestures_reset_title">Сбросить жесты?</string>
+    <string name="gestures_reset_body">Твои жесты заменятся на четыре стандартных: Т, ↓←, ↓→ и О.</string>
+    <string name="action_reset">Сбросить</string>
+    <string name="action_cancel">Отмена</string>
+    <string name="snack_deleted">Жест «%1$s» удалён</string>
+    <string name="snack_undo">Вернуть</string>
+    <string name="snack_saved">Жест «%1$s» сохранён</string>
+
+    <!-- Settings tab -->
+    <string name="settings_subtitle">Подстрой Fast Touch под свой палец</string>
+    <string name="settings_section_trigger">Срабатывание</string>
+    <string name="settings_section_recognition">Распознавание</string>
+    <string name="settings_section_zone">Зона жестов</string>
+    <string name="settings_section_touch">Касания и отклик</string>
+    <string name="settings_section_about">О приложении</string>
+    <string name="settings_passthru_title">Сквозные касания</string>
+    <string name="settings_passthru_sub_on">Обычный тап в зоне нажмёт то, что под ней</string>
+    <string name="settings_passthru_sub_off">Нужна служба специальных возможностей</string>
+    <string name="settings_home_only_title">Только на рабочем столе</string>
+    <string name="settings_home_only_sub_on">Жесты работают на главном экране и отключаются внутри открытых приложений</string>
+    <string name="settings_home_only_sub_off">Нужна служба специальных возможностей, чтобы определять рабочий стол</string>
+    <string name="settings_haptics_title">Виброотклик</string>
+    <string name="settings_haptics_sub">Лёгкие тики при рисовании и выборе</string>
+    <string name="settings_about_title">Fast Touch %1$s</string>
+    <string name="settings_about_sub">Пока приложение открыто, жесты на паузе — чтобы не мешать настройке</string>
+    <string name="delay_title">Задержка открытия</string>
+    <string name="delay_sub">Пауза после отрыва пальца</string>
+    <string name="delay_instant_unit">мгновенно</string>
+    <string name="delay_ms_unit">мс</string>
+    <string name="delay_preset_instant">Мгновенно</string>
+    <string name="delay_preset_fast">Быстро</string>
+    <string name="delay_preset_default">Стандарт</string>
+    <string name="delay_preset_relaxed">Спокойно</string>
+    <string name="delay_hint_instant">Окно откроется в тот же миг, как палец оторвётся от экрана. Буквы из нескольких линий (например, Т) рисуй одним росчерком, не отрывая палец.</string>
+    <string name="delay_hint_delayed">После отрыва пальца есть время дорисовать следующую линию буквы. Кружок у пальца показывает, сколько осталось.</string>
+    <string name="recog_strictness_title">Строгость распознавания</string>
+    <string name="recog_lenient">Свободно — узнает даже небрежный жест</string>
+    <string name="recog_balanced">Баланс — рекомендуем</string>
+    <string name="recog_strict">Строго — меньше ложных срабатываний</string>
+    <string name="recog_label_lenient">Свободно</string>
+    <string name="recog_label_strict">Строго</string>
+    <string name="recog_folder_mode_title">Выбор приложения в папке</string>
+    <string name="recog_mode_tap">Тапом</string>
+    <string name="recog_mode_one_stroke">Одним движением</string>
+    <string name="recog_dwell_hint">Задержи палец в конце жеста %1$d мс — папка раскроется прямо под ним, веди к иконке и отпускай.</string>
+    <string name="zone_preset_right">Правый</string>
+    <string name="zone_preset_left">Левый</string>
+    <string name="zone_preset_bottom">Низ</string>
+    <string name="zone_drag_hint">Перетаскивай область или тяни за уголок. Жест начинается только внутри неё.</string>
+    <string name="zone_show_hint_title">Подсвечивать зону</string>
+    <string name="zone_show_hint_sub">Еле заметная рамка на экране</string>
+
+    <!-- Gesture editor -->
+    <string name="editor_title_new">Новый жест</string>
+    <string name="editor_title_edit">Изменить жест</string>
+    <string name="action_back">Назад</string>
+    <string name="action_save">Сохранить</string>
+    <string name="action_clear">Очистить</string>
+    <string name="editor_err_draw">Нарисуй жест на холсте</string>
+    <string name="editor_err_pick_app">Выбери приложение</string>
+    <string name="editor_err_pick_folder">Добавь приложения в папку</string>
+    <string name="editor_err_folder_min">В папке нужно хотя бы 2 приложения</string>
+    <string name="editor_err_folder_name">Придумай название папки</string>
+    <string name="editor_pad_empty">Нарисуй жест — например, букву Т</string>
+    <string name="editor_pad_more">Нарисуй ещё вариант, чтобы узнавалось точнее</string>
+    <string name="editor_conflict">Похоже на «%1$s» — может путаться</string>
+    <string name="editor_section_action">Что открывать</string>
+    <string name="editor_mode_app">Приложение</string>
+    <string name="editor_mode_folder">Папка</string>
+    <string name="editor_hint_app">Нарисовал — и приложение сразу открылось. Например, Т → Telegram.</string>
+    <string name="editor_hint_folder">Нарисовал — появится облачко с иконками, выбираешь нужную (до %1$d).</string>
+    <string name="editor_name_optional">Название (необязательно)</string>
+    <string name="editor_name_folder">Название папки</string>
+    <string name="editor_placeholder_app">Например: Telegram</string>
+    <string name="editor_placeholder_folder">Например: Банки</string>
+    <string name="editor_in_folder">В папке · %1$d/%2$d</string>
+    <string name="editor_search_app">Найти приложение</string>
+    <string name="editor_sample">Образец</string>
+    <string name="editor_sample_count">Образец · %1$d</string>
+</resources>

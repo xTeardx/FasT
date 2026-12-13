@@ -1,0 +1,161 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Fast Touch</string>
+    <string name="a11y_label">Fast Touch · Touch pass-through</string>
+    <string name="a11y_description">Forwards regular taps inside the gesture zone to apps underneath and detects the home screen. Fast Touch does not read screen content.</string>
+
+    <!-- Tabs -->
+    <string name="tab_dashboard">Home</string>
+    <string name="tab_gestures">Gestures</string>
+    <string name="tab_settings">Settings</string>
+
+    <!-- Plurals & descriptions -->
+    <plurals name="gesture_count">
+        <item quantity="one">%d gesture</item>
+        <item quantity="other">%d gestures</item>
+    </plurals>
+    <string name="zone_right">Right thumb</string>
+    <string name="zone_left">Left thumb</string>
+    <string name="zone_bottom">Bottom</string>
+    <string name="zone_custom">Custom area</string>
+    <string name="delay_instant">Instant</string>
+    <string name="delay_fast_fmt">Fast · %1$d ms</string>
+    <string name="delay_default_fmt">Default · %1$d ms</string>
+    <string name="delay_relaxed_fmt">Relaxed · %1$d ms</string>
+
+    <!-- Default gestures -->
+    <string name="default_gesture_messages">Messages</string>
+    <string name="default_gesture_media">Media</string>
+    <string name="default_gesture_work">Work</string>
+    <string name="default_gesture_explore">Explore</string>
+
+    <!-- Overlay & notification -->
+    <string name="overlay_no_match">Gesture not recognized</string>
+    <string name="overlay_app_not_found">App not found</string>
+    <string name="notif_channel_name">Fast Touch Gestures</string>
+    <string name="notif_channel_desc">Background gesture recognition for Fast Touch</string>
+    <string name="notif_title">Fast Touch is active</string>
+    <string name="notif_text">Draw gestures in your zone</string>
+
+    <!-- Dashboard -->
+    <string name="dash_tagline">Draw — and it opens right away</string>
+    <string name="dash_tile_gestures">Gestures</string>
+    <string name="dash_tile_delay">Delay</string>
+    <string name="dash_tile_zone">Zone</string>
+    <string name="dash_tile_folder_mode">Folder pick</string>
+    <string name="dash_mode_tap">By tap</string>
+    <string name="dash_mode_one_stroke">One stroke</string>
+    <string name="dash_section_practice">Practice</string>
+    <string name="dash_section_your_gestures">Your gestures</string>
+    <string name="dash_all">All</string>
+    <string name="setup_title">A couple of steps</string>
+    <string name="setup_subtitle">Grant permission so Fast Touch can work smoothly</string>
+    <string name="setup_overlay_title">Display over other apps</string>
+    <string name="setup_overlay_sub">Required — to draw gestures on any screen</string>
+    <string name="setup_a11y_title">Touch pass-through</string>
+    <string name="setup_a11y_sub">Normal taps reach icons, and gestures work only on the home screen</string>
+    <string name="setup_notif_title">Notifications</string>
+    <string name="setup_notif_sub">Keeps Android from stopping Fast Touch</string>
+    <string name="action_done">Done</string>
+    <string name="action_grant">Grant</string>
+    <string name="action_enable">Enable</string>
+    <string name="hero_need_permission">Permission needed</string>
+    <string name="hero_enabled">Gestures enabled</string>
+    <string name="hero_disabled">Gestures disabled</string>
+    <string name="practice_hint">Try drawing a gesture here</string>
+    <string name="practice_no_match">Not recognized — try larger</string>
+    <string name="practice_opens_app">Opens %1$s</string>
+    <string name="practice_opens_folder">Folder “%1$s”</string>
+    <string name="practice_fallback_app">app</string>
+    <string name="practice_accuracy">Accuracy %1$d%%</string>
+    <string name="badge_app">App</string>
+    <string name="badge_folder">Folder</string>
+
+    <!-- Gestures tab -->
+    <string name="gestures_subtitle">One letter — an app or a whole folder</string>
+    <string name="gestures_new_title">New gesture</string>
+    <string name="gestures_new_sub">Draw a symbol and bind an action</string>
+    <string name="action_more">More</string>
+    <string name="action_edit">Edit</string>
+    <string name="action_delete">Delete</string>
+    <string name="gestures_reset_button">Restore default gestures</string>
+    <string name="gestures_reset_title">Reset gestures?</string>
+    <string name="gestures_reset_body">Your gestures will be replaced with the four defaults: T, ↓←, ↓→ and O.</string>
+    <string name="action_reset">Reset</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="snack_deleted">Gesture “%1$s” deleted</string>
+    <string name="snack_undo">Undo</string>
+    <string name="snack_saved">Gesture “%1$s” saved</string>
+
+    <!-- Settings tab -->
+    <string name="settings_subtitle">Tune Fast Touch for your thumb</string>
+    <string name="settings_section_trigger">Trigger</string>
+    <string name="settings_section_recognition">Recognition</string>
+    <string name="settings_section_zone">Gesture zone</string>
+    <string name="settings_section_touch">Touch &amp; feedback</string>
+    <string name="settings_section_about">About</string>
+    <string name="settings_passthru_title">Touch pass-through</string>
+    <string name="settings_passthru_sub_on">Regular taps in the zone pass through underneath</string>
+    <string name="settings_passthru_sub_off">Requires Accessibility service</string>
+    <string name="settings_home_only_title">Home screen only</string>
+    <string name="settings_home_only_sub_on">Gestures work on the home screen and pause inside open apps</string>
+    <string name="settings_home_only_sub_off">Requires Accessibility service to detect the home screen</string>
+    <string name="settings_haptics_title">Haptic feedback</string>
+    <string name="settings_haptics_sub">Subtle ticks while drawing and picking</string>
+    <string name="settings_about_title">Fast Touch %1$s</string>
+    <string name="settings_about_sub">Gestures pause while this app is open so you can configure freely</string>
+    <string name="delay_title">Open delay</string>
+    <string name="delay_sub">Pause after lifting your finger</string>
+    <string name="delay_instant_unit">instant</string>
+    <string name="delay_ms_unit">ms</string>
+    <string name="delay_preset_instant">Instant</string>
+    <string name="delay_preset_fast">Fast</string>
+    <string name="delay_preset_default">Default</string>
+    <string name="delay_preset_relaxed">Relaxed</string>
+    <string name="delay_hint_instant">Opens the moment your finger leaves the screen. Draw multi-stroke letters (like T) in one continuous stroke.</string>
+    <string name="delay_hint_delayed">Gives you time after lifting your finger to add another stroke. A ring near your finger shows the countdown.</string>
+    <string name="recog_strictness_title">Recognition strictness</string>
+    <string name="recog_lenient">Lenient — recognizes casual strokes</string>
+    <string name="recog_balanced">Balanced — recommended</string>
+    <string name="recog_strict">Strict — fewer false triggers</string>
+    <string name="recog_label_lenient">Lenient</string>
+    <string name="recog_label_strict">Strict</string>
+    <string name="recog_folder_mode_title">Picking an app in a folder</string>
+    <string name="recog_mode_tap">By tap</string>
+    <string name="recog_mode_one_stroke">One stroke</string>
+    <string name="recog_dwell_hint">Hold your finger at the end of a gesture for %1$d ms — the folder blooms underneath, slide to an icon and release.</string>
+    <string name="zone_preset_right">Right</string>
+    <string name="zone_preset_left">Left</string>
+    <string name="zone_preset_bottom">Bottom</string>
+    <string name="zone_drag_hint">Drag the area or resize from the corner. Gestures only start inside this zone.</string>
+    <string name="zone_show_hint_title">Highlight zone</string>
+    <string name="zone_show_hint_sub">Subtle outline on the screen</string>
+
+    <!-- Gesture editor -->
+    <string name="editor_title_new">New gesture</string>
+    <string name="editor_title_edit">Edit gesture</string>
+    <string name="action_back">Back</string>
+    <string name="action_save">Save</string>
+    <string name="action_clear">Clear</string>
+    <string name="editor_err_draw">Draw a gesture on the pad</string>
+    <string name="editor_err_pick_app">Pick an app</string>
+    <string name="editor_err_pick_folder">Add apps to the folder</string>
+    <string name="editor_err_folder_min">A folder needs at least 2 apps</string>
+    <string name="editor_err_folder_name">Enter a folder name</string>
+    <string name="editor_pad_empty">Draw a gesture — e.g. the letter T</string>
+    <string name="editor_pad_more">Draw another variation for better accuracy</string>
+    <string name="editor_conflict">Looks like “%1$s” — may collide</string>
+    <string name="editor_section_action">What to open</string>
+    <string name="editor_mode_app">App</string>
+    <string name="editor_mode_folder">Folder</string>
+    <string name="editor_hint_app">Draw it — and the app launches immediately. E.g. T → Telegram.</string>
+    <string name="editor_hint_folder">Draw it — a pill cloud appears to pick an app (up to %1$d).</string>
+    <string name="editor_name_optional">Name (optional)</string>
+    <string name="editor_name_folder">Folder name</string>
+    <string name="editor_placeholder_app">E.g. Telegram</string>
+    <string name="editor_placeholder_folder">E.g. Banking</string>
+    <string name="editor_in_folder">In folder · %1$d/%2$d</string>
+    <string name="editor_search_app">Find an app</string>
+    <string name="editor_sample">Sample</string>
+    <string name="editor_sample_count">Sample · %1$d</string>
+</resources>
