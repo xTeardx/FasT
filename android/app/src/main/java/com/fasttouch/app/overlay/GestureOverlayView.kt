@@ -46,7 +46,7 @@ class GestureOverlayView(
     private val installedAppsMap: Map<String, InstalledApp>,
     private var gestures: List<GestureBinding>,
     private var settings: FastTouchSettings,
-    private val onLaunchPackage: (String) -> Unit,
+    private val onLaunchPackage: (String, Float, Float) -> Unit,
     private val onExecuteSystemAction: (SystemAction) -> Unit,
     private val onExecuteShortcut: (String) -> Unit,
     private val onExitStarted: () -> Unit,
@@ -79,8 +79,8 @@ class GestureOverlayView(
     companion object {
         private const val ENTER_MS = 200f
         private const val EXIT_DISMISS_MS = 200L
-        private const val EXIT_LAUNCH_MS = 140L
-        private const val EXIT_LAUNCH_SCRIM_MS = 75f
+        private const val EXIT_LAUNCH_MS = 200L
+        private const val EXIT_LAUNCH_SCRIM_MS = 155f
         private const val NO_MATCH_HOLD_MS = 620L
         private const val CLOUD_IDLE_TIMEOUT_MS = 7000L
         private const val ICON_STAGGER_MS = 38L
@@ -552,7 +552,7 @@ class GestureOverlayView(
         launchBitmap = IconCache.circular(app.packageName, app.icon, dp(64f).toInt())
         launchX = x
         launchY = (y - dp(56f)).coerceAtLeast(dp(72f))
-        onLaunchPackage(app.packageName)
+        onLaunchPackage(app.packageName, launchX, launchY)
         startExit(ExitKind.LAUNCH)
     }
 
@@ -563,8 +563,11 @@ class GestureOverlayView(
             launchBitmap = item.bitmap
             launchX = item.cx
             launchY = item.cy
+        } else {
+            launchX = width / 2f
+            launchY = height / 2f
         }
-        onLaunchPackage(pkg)
+        onLaunchPackage(pkg, launchX, launchY)
         startExit(ExitKind.LAUNCH)
     }
 
@@ -844,9 +847,9 @@ class GestureOverlayView(
         // 7. Launch bloom
         if (phase == Phase.EXITING && exitKind == ExitKind.LAUNCH) {
             launchBitmap?.let { bmp ->
-                val t = ((now - exitAt) / EXIT_LAUNCH_MS.toFloat()).coerceIn(0f, 1f)
+                val t = ((now - exitAt) / 160f).coerceIn(0f, 1f)
                 val eased = easeOutCubic(t)
-                val s = 1f + 0.45f * eased
+                val s = 1f + 0.25f * eased
                 val r = bmp.width / 2f * s
                 iconHaloPaint.color = Color.WHITE
                 iconHaloPaint.alpha = (64 * (1f - eased)).toInt()
@@ -879,7 +882,7 @@ class GestureOverlayView(
         val strokeAlpha = if (strokeFadeFrom > 0L) {
             val fadeMs = when {
                 phase == Phase.EXITING && exitKind == ExitKind.NO_MATCH -> 520f
-                phase == Phase.EXITING && exitKind == ExitKind.LAUNCH -> 85f
+                phase == Phase.EXITING && exitKind == ExitKind.LAUNCH -> 100f
                 else -> 240f
             }
             1f - easeOutCubic((now - strokeFadeFrom) / fadeMs)

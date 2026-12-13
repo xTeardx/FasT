@@ -1,6 +1,7 @@
 <resources>
     <style name="Theme.FastTouch" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowBackground">@color/fasttouch_window_bg</item>
+        <item name="android:colorBackground">@color/fasttouch_window_bg</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
     </style>

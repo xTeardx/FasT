@@ -9,6 +9,7 @@ import android.content.IntentFilter
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.PixelFormat
+import android.graphics.Rect
 import android.graphics.RectF
 import android.os.Build
 import android.os.Handler
@@ -20,7 +21,7 @@ import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
 import android.view.WindowManager
-import com.fasttouch.app.R
+import android.window.SplashScreen
 import com.fasttouch.app.data.FastTouchRepository
 import com.fasttouch.app.data.FastTouchSettings
 import com.fasttouch.app.data.GestureBinding
@@ -322,7 +323,7 @@ class OverlayController(
             installedAppsMap = installedAppsMap,
             gestures = gestures,
             settings = settings,
-            onLaunchPackage = { pkg -> launchPackage(pkg) },
+            onLaunchPackage = { pkg, ox, oy -> launchPackage(pkg, ox, oy) },
             onExecuteSystemAction = { action -> SystemActionExecutor.executeSystemAction(context, action) },
             onExecuteShortcut = { uri -> executeShortcut(uri) },
             onExitStarted = { makeOverlayUntouchable() },
@@ -361,7 +362,7 @@ class OverlayController(
         }
     }
 
-    private fun launchPackage(pkg: String) {
+    private fun launchPackage(pkg: String, originX: Float, originY: Float) {
         val launchIntent = context.packageManager.getLaunchIntentForPackage(pkg)?.apply {
             addFlags(
                 Intent.FLAG_ACTIVITY_NEW_TASK or
@@ -373,8 +374,21 @@ class OverlayController(
             return
         }
         try {
-            val opts = ActivityOptions.makeCustomAnimation(context, R.anim.app_enter, R.anim.app_exit).toBundle()
-            context.startActivity(launchIntent, opts)
+            val view = overlayView
+            val opts = if (view != null && view.width > 0 && view.height > 0) {
+                val sizePx = (64f * context.resources.displayMetrics.density).roundToInt()
+                val half = sizePx / 2
+                val left = (originX.roundToInt() - half).coerceIn(0, (view.width - sizePx).coerceAtLeast(0))
+                val top = (originY.roundToInt() - half).coerceIn(0, (view.height - sizePx).coerceAtLeast(0))
+                launchIntent.sourceBounds = Rect(left, top, left + sizePx, top + sizePx)
+                ActivityOptions.makeClipRevealAnimation(view, left, top, sizePx, sizePx)
+            } else {
+                ActivityOptions.makeBasic()
+            }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                opts.setSplashScreenStyle(SplashScreen.SPLASH_SCREEN_STYLE_ICON)
+            }
+            context.startActivity(launchIntent, opts.toBundle())
         } catch (_: Exception) {
         }
     }

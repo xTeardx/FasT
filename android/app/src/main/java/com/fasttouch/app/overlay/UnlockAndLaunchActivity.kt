@@ -9,6 +9,7 @@ import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
 import android.view.WindowManager
+import android.window.SplashScreen
 import com.fasttouch.app.R
 
 /**
@@ -101,7 +102,11 @@ class UnlockAndLaunchActivity : Activity() {
             val opts = if ((target.flags and Intent.FLAG_ACTIVITY_NO_ANIMATION) != 0) {
                 ActivityOptions.makeCustomAnimation(this, R.anim.no_anim, R.anim.no_anim).toBundle()
             } else {
-                ActivityOptions.makeCustomAnimation(this, R.anim.app_enter, R.anim.app_exit).toBundle()
+                ActivityOptions.makeBasic().apply {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                        setSplashScreenStyle(SplashScreen.SPLASH_SCREEN_STYLE_ICON)
+                    }
+                }.toBundle()
             }
             startActivity(target, opts)
         } catch (_: Exception) {
