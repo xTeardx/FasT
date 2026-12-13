@@ -12,6 +12,7 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectDragGestures
@@ -61,7 +62,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
@@ -532,6 +535,12 @@ private fun ZonePreviewEditor(zone: TriggerZone, onChange: (TriggerZone) -> Unit
                 .fillMaxSize()
                 .padding(inset)
         ) {
+            val safeColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                val dash = PathEffect.dashPathEffect(floatArrayOf(6f, 6f))
+                drawLine(safeColor, Offset(0f, size.height * 0.08f), Offset(size.width, size.height * 0.08f), strokeWidth = 1.5f, pathEffect = dash)
+                drawLine(safeColor, Offset(0f, size.height * 0.90f), Offset(size.width, size.height * 0.90f), strokeWidth = 1.5f, pathEffect = dash)
+            }
             val leftPx = (boundsWPx * zone.x / 100f).roundToInt()
             val topPx = (boundsHPx * zone.y / 100f).roundToInt()
             val boxW = with(density) { (boundsWPx * zone.width / 100f).toDp() }
@@ -557,10 +566,9 @@ private fun ZonePreviewEditor(zone: TriggerZone, onChange: (TriggerZone) -> Unit
                             change.consume()
                             val cur = currentZone
                             fx = (fx + drag.x / boundsWPx * 100f).coerceIn(0f, (100 - cur.width).toFloat())
-                            fy = (fy + drag.y / boundsHPx * 100f).coerceIn(0f, (100 - cur.height).toFloat())
-                            val nx = fx.roundToInt()
-                            val ny = fy.roundToInt()
-                            if (nx != cur.x || ny != cur.y) onChange(cur.copy(x = nx, y = ny))
+                            fy = (fy + drag.y / boundsHPx * 100f).coerceIn(8f, (90 - cur.height).toFloat())
+                            val next = cur.copy(x = fx.roundToInt(), y = fy.roundToInt()).clamped()
+                            if (next != cur) onChange(next)
                         }
                     }
             ) {
@@ -584,11 +592,13 @@ private fun ZonePreviewEditor(zone: TriggerZone, onChange: (TriggerZone) -> Unit
                             ) { change, drag ->
                                 change.consume()
                                 val cur = currentZone
-                                fw = (fw + drag.x / boundsWPx * 100f).coerceIn(18f, min(92, 100 - cur.x).toFloat())
-                                fh = (fh + drag.y / boundsHPx * 100f).coerceIn(15f, min(55, 100 - cur.y).toFloat())
-                                val nw = max(18, fw.roundToInt())
-                                val nh = max(15, fh.roundToInt())
-                                if (nw != cur.width || nh != cur.height) onChange(cur.copy(width = nw, height = nh))
+                                val maxW = min(88, 100 - cur.x).toFloat()
+                                fw = (fw + drag.x / boundsWPx * 100f).coerceIn(18f, maxW)
+                                val nextW = max(18, fw.roundToInt())
+                                val maxH = min(min(45, 90 - cur.y), 3200 / nextW).toFloat()
+                                fh = (fh + drag.y / boundsHPx * 100f).coerceIn(15f, max(15f, maxH))
+                                val next = cur.copy(width = nextW, height = max(15, fh.roundToInt())).clamped()
+                                if (next != cur) onChange(next)
                             }
                         }
                 )

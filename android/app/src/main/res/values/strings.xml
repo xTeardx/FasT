@@ -127,7 +127,7 @@
     <string name="zone_preset_right">Right</string>
     <string name="zone_preset_left">Left</string>
     <string name="zone_preset_bottom">Bottom</string>
-    <string name="zone_drag_hint">Drag the area or resize from the corner. Gestures only start inside this zone.</string>
+    <string name="zone_drag_hint">Drag the area or resize from the corner. Top and bottom edges stay free for unlocking and system gestures.</string>
     <string name="zone_show_hint_title">Highlight zone</string>
     <string name="zone_show_hint_sub">Subtle outline on the screen</string>
 

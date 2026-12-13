@@ -1,5 +1,6 @@
 package com.fasttouch.app.overlay
 
+import android.app.KeyguardManager
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -11,6 +12,7 @@ import android.graphics.RectF
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.os.PowerManager
 import android.os.SystemClock
 import android.provider.Settings
 import android.view.Gravity
@@ -35,7 +37,10 @@ class OverlayController(
     private val windowType: Int
 ) {
     private val mainHandler = Handler(Looper.getMainLooper())
+    private val powerManager = context.getSystemService(Context.POWER_SERVICE) as PowerManager
+    private val keyguardManager = context.getSystemService(Context.KEYGUARD_SERVICE) as KeyguardManager
     private val wakeThresholdPx = 14f * context.resources.displayMetrics.density
+    private var isScreenInteractive = powerManager.isInteractive
 
     private var triggerPadView: ZonePadView? = null
     private var triggerPadParams: WindowManager.LayoutParams? = null
@@ -59,9 +64,19 @@ class OverlayController(
         }
     }
 
-    private val screenOffReceiver = object : BroadcastReceiver() {
+    private val screenReceiver = object : BroadcastReceiver() {
         override fun onReceive(ctx: Context?, intent: Intent?) {
-            removeOverlay()
+            when (intent?.action) {
+                Intent.ACTION_SCREEN_OFF -> {
+                    isScreenInteractive = false
+                    removeTriggerPad()
+                    removeOverlay()
+                }
+                Intent.ACTION_SCREEN_ON, Intent.ACTION_USER_PRESENT -> {
+                    isScreenInteractive = true
+                    reloadState()
+                }
+            }
         }
     }
 
@@ -75,13 +90,17 @@ class OverlayController(
             addAction(Intent.ACTION_PACKAGE_CHANGED)
             addDataScheme("package")
         }
-        val offFilter = IntentFilter(Intent.ACTION_SCREEN_OFF)
+        val screenFilter = IntentFilter().apply {
+            addAction(Intent.ACTION_SCREEN_OFF)
+            addAction(Intent.ACTION_SCREEN_ON)
+            addAction(Intent.ACTION_USER_PRESENT)
+        }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             context.registerReceiver(packageReceiver, pkgFilter, Context.RECEIVER_NOT_EXPORTED)
-            context.registerReceiver(screenOffReceiver, offFilter, Context.RECEIVER_NOT_EXPORTED)
+            context.registerReceiver(screenReceiver, screenFilter, Context.RECEIVER_NOT_EXPORTED)
         } else {
             context.registerReceiver(packageReceiver, pkgFilter)
-            context.registerReceiver(screenOffReceiver, offFilter)
+            context.registerReceiver(screenReceiver, screenFilter)
         }
         reloadState()
     }
@@ -90,7 +109,7 @@ class OverlayController(
         FastTouchRepository.removeListener(repoListener)
         try {
             context.unregisterReceiver(packageReceiver)
-            context.unregisterReceiver(screenOffReceiver)
+            context.unregisterReceiver(screenReceiver)
         } catch (_: Exception) {
         }
         mainHandler.removeCallbacksAndMessages(null)
@@ -112,13 +131,16 @@ class OverlayController(
         gestures = FastTouchRepository.loadGestures(context, installedAppsMap.values.toList())
         overlayView?.updateData(gestures, settings)
 
+        val interactive = isScreenInteractive && powerManager.isInteractive
         val hasHostPermission = windowType == WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY ||
             Settings.canDrawOverlays(context)
+        val onAwakeLockScreen = interactive && keyguardManager.isKeyguardLocked
         val pausedInOtherApp = settings.onlyOnHomeScreen &&
+            !onAwakeLockScreen &&
             FastTouchAccessibilityService.instance != null &&
             !FastTouchAccessibilityService.isOnHomeScreen
 
-        if (!settings.enabled || FastTouchOverlayService.isAppInForeground || pausedInOtherApp || !hasHostPermission) {
+        if (!interactive || !settings.enabled || FastTouchOverlayService.isAppInForeground || pausedInOtherApp || !hasHostPermission) {
             removeTriggerPad()
             removeOverlay()
             return
@@ -295,7 +317,7 @@ class OverlayController(
             settings = settings,
             onLaunchPackage = { pkg -> launchPackage(pkg) },
             onExecuteSystemAction = { action -> SystemActionExecutor.executeSystemAction(context, action) },
-            onExecuteShortcut = { uri -> SystemActionExecutor.executeShortcut(context, uri) },
+            onExecuteShortcut = { uri -> executeShortcut(uri) },
             onExitStarted = { makeOverlayUntouchable() },
             onFinished = { removeOverlay() }
         )
@@ -322,6 +344,15 @@ class OverlayController(
         }
     }
 
+    private fun executeShortcut(uri: String) {
+        if (keyguardManager.isKeyguardLocked) {
+            val intent = SystemActionExecutor.buildShortcutIntent(uri) ?: return
+            UnlockAndLaunchActivity.launchIntent(context, intent)
+        } else {
+            SystemActionExecutor.executeShortcut(context, uri)
+        }
+    }
+
     private fun launchPackage(pkg: String) {
         val launchIntent = context.packageManager.getLaunchIntentForPackage(pkg)?.apply {
             addFlags(
@@ -329,6 +360,10 @@ class OverlayController(
                     Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED
             )
         } ?: return
+        if (keyguardManager.isKeyguardLocked) {
+            UnlockAndLaunchActivity.launchIntent(context, launchIntent)
+            return
+        }
         try {
             context.startActivity(launchIntent)
         } catch (_: Exception) {

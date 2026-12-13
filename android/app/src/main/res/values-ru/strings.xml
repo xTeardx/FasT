@@ -129,7 +129,7 @@
     <string name="zone_preset_right">Правый</string>
     <string name="zone_preset_left">Левый</string>
     <string name="zone_preset_bottom">Низ</string>
-    <string name="zone_drag_hint">Перетаскивай область или тяни за уголок. Жест начинается только внутри неё.</string>
+    <string name="zone_drag_hint">Перетаскивай область или тяни за уголок. Верх и низ экрана всегда остаются свободными для разблокировки и навигации.</string>
     <string name="zone_show_hint_title">Подсвечивать зону</string>
     <string name="zone_show_hint_sub">Еле заметная рамка на экране</string>
 

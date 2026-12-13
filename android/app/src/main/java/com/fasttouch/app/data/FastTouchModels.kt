@@ -46,7 +46,17 @@ data class TriggerZone(
     val y: Int = 48,
     val width: Int = 42,
     val height: Int = 34
-)
+) {
+    /** Keeps top 8% (shade), bottom 10% (nav/unlock) and >=68% of screen area free. */
+    fun clamped(): TriggerZone {
+        val w = width.coerceIn(18, 88)
+        val maxHForArea = (3200 / w).coerceIn(15, 45)
+        val h = height.coerceIn(15, minOf(45, maxHForArea))
+        val cx = x.coerceIn(0, 100 - w)
+        val cy = y.coerceIn(8, 90 - h)
+        return TriggerZone(cx, cy, w, h)
+    }
+}
 
 object DelayPresets {
     const val INSTANT = 0

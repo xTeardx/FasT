@@ -94,7 +94,7 @@ object FastTouchRepository {
                     y = zObj.optInt("y", 48),
                     width = zObj.optInt("width", 42),
                     height = zObj.optInt("height", 34)
-                )
+                ).clamped()
             } else {
                 TriggerZone()
             }
@@ -131,13 +131,14 @@ object FastTouchRepository {
             put("showZoneHint", settings.showZoneHint)
             put("passThroughTaps", settings.passThroughTaps)
             put("onlyOnHomeScreen", settings.onlyOnHomeScreen)
+            val safeZone = settings.triggerZone.clamped()
             put(
                 "triggerZone",
                 JSONObject().apply {
-                    put("x", settings.triggerZone.x)
-                    put("y", settings.triggerZone.y)
-                    put("width", settings.triggerZone.width)
-                    put("height", settings.triggerZone.height)
+                    put("x", safeZone.x)
+                    put("y", safeZone.y)
+                    put("width", safeZone.width)
+                    put("height", safeZone.height)
                 }
             )
         }
