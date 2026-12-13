@@ -7,6 +7,9 @@
 **Draw a letter anywhere in your thumb zone — launch apps, smart folders, shortcuts (like VPN toggles), or system actions in milliseconds.**
 
 <p>
+  <a href="https://github.com/xTeardx/FasT/releases/latest">
+    <img src="https://img.shields.io/badge/Download_APK-v2.0_(2.35_MB)-0B57D0?style=for-the-badge&logo=android&logoColor=white" alt="Download APK" />
+  </a>
   <img src="https://img.shields.io/badge/Android-10%2B_(API_29--35)-34A853?style=for-the-badge&logo=android&logoColor=white" alt="Android 10+" />
   <img src="https://img.shields.io/badge/Kotlin-2.0.21-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white" alt="Kotlin 2.0" />
   <img src="https://img.shields.io/badge/Jetpack_Compose-Material_3_Expressive-4285F4?style=for-the-badge&logo=jetpackcompose&logoColor=white" alt="Jetpack Compose" />
