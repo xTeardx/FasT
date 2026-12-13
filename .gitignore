@@ -10,6 +10,7 @@ android/local.properties
 *.aab
 *.keystore
 *.jks
+keystore.properties
 .idea/
 .DS_Store
 Thumbs.db
