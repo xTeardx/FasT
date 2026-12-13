@@ -1,5 +1,6 @@
 package com.fasttouch.app.overlay
 
+import android.app.ActivityOptions
 import android.app.KeyguardManager
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -19,6 +20,7 @@ import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
 import android.view.WindowManager
+import com.fasttouch.app.R
 import com.fasttouch.app.data.FastTouchRepository
 import com.fasttouch.app.data.FastTouchSettings
 import com.fasttouch.app.data.GestureBinding
@@ -140,9 +142,14 @@ class OverlayController(
             FastTouchAccessibilityService.instance != null &&
             !FastTouchAccessibilityService.isOnHomeScreen
 
-        if (!interactive || !settings.enabled || FastTouchOverlayService.isAppInForeground || pausedInOtherApp || !hasHostPermission) {
+        if (!interactive || !settings.enabled || !hasHostPermission) {
             removeTriggerPad()
             removeOverlay()
+            return
+        }
+        if (FastTouchOverlayService.isAppInForeground || pausedInOtherApp) {
+            removeTriggerPad()
+            if (overlayView?.isExiting() != true) removeOverlay()
             return
         }
         attachOrUpdateTriggerPad()
@@ -345,6 +352,7 @@ class OverlayController(
     }
 
     private fun executeShortcut(uri: String) {
+        if (SystemActionExecutor.tryExecuteSilentShortcut(context, uri)) return
         if (keyguardManager.isKeyguardLocked) {
             val intent = SystemActionExecutor.buildShortcutIntent(uri) ?: return
             UnlockAndLaunchActivity.launchIntent(context, intent)
@@ -365,7 +373,8 @@ class OverlayController(
             return
         }
         try {
-            context.startActivity(launchIntent)
+            val opts = ActivityOptions.makeCustomAnimation(context, R.anim.app_enter, R.anim.no_anim).toBundle()
+            context.startActivity(launchIntent, opts)
         } catch (_: Exception) {
         }
     }

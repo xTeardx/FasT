@@ -79,7 +79,7 @@ class GestureOverlayView(
     companion object {
         private const val ENTER_MS = 200f
         private const val EXIT_DISMISS_MS = 200L
-        private const val EXIT_LAUNCH_MS = 280L
+        private const val EXIT_LAUNCH_MS = 160L
         private const val NO_MATCH_HOLD_MS = 620L
         private const val CLOUD_IDLE_TIMEOUT_MS = 7000L
         private const val ICON_STAGGER_MS = 38L
@@ -163,8 +163,9 @@ class GestureOverlayView(
 
     // ---- Paints
     private val scrimPaint = Paint()
-    private val glowPaints = Array(4) { Paint(Paint.ANTI_ALIAS_FLAG) }
-    private val glowCenters = Array(4) { floatArrayOf(0f, 0f, 0f) }
+    private val auroraPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+    private var auroraBitmap: Bitmap? = null
+    private val fullRect = RectF()
 
     private val glowStrokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
@@ -222,6 +223,8 @@ class GestureOverlayView(
     private val tmpRect = RectF()
 
     private val screenLoc = IntArray(2)
+    private var locX = 0
+    private var locY = 0
 
     private val frameLoop = object : Runnable {
         override fun run() {
@@ -238,9 +241,18 @@ class GestureOverlayView(
         isHapticFeedbackEnabled = true
     }
 
-    private fun toLocal(rawX: Float, rawY: Float): Pair<Float, Float> {
+    private fun refreshScreenLoc() {
         getLocationOnScreen(screenLoc)
-        return (rawX - screenLoc[0]) to (rawY - screenLoc[1])
+        locX = screenLoc[0]
+        locY = screenLoc[1]
+    }
+
+    private fun toLocal(rawX: Float, rawY: Float): Pair<Float, Float> =
+        (rawX - locX) to (rawY - locY)
+
+    override fun onLayout(changed: Boolean, left: Int, top: Int, right: Int, bottom: Int) {
+        super.onLayout(changed, left, top, right, bottom)
+        refreshScreenLoc()
     }
 
     override fun onAttachedToWindow() {
@@ -251,6 +263,8 @@ class GestureOverlayView(
     override fun onDetachedFromWindow() {
         super.onDetachedFromWindow()
         removeCallbacks(frameLoop)
+        auroraBitmap?.recycle()
+        auroraBitmap = null
     }
 
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
@@ -258,23 +272,34 @@ class GestureOverlayView(
         if (w <= 0 || h <= 0) return
         val fw = w.toFloat()
         val fh = h.toFloat()
+        fullRect.set(0f, 0f, fw, fh)
+
+        // Pre-render the 4-corner aurora into a small downscaled bitmap once instead of 4 full-screen RadialGradients per frame.
+        auroraBitmap?.recycle()
+        val aw = max(1, w / 6)
+        val ah = max(1, h / 6)
+        val bmp = Bitmap.createBitmap(aw, ah, Bitmap.Config.ARGB_8888)
+        val ac = Canvas(bmp)
+        val gp = Paint(Paint.ANTI_ALIAS_FLAG)
+        val faw = aw.toFloat()
+        val fah = ah.toFloat()
         val specs = arrayOf(
-            floatArrayOf(fw * 0.08f, fh * 0.12f, fw * 0.75f) to 0x66EA4335,
-            floatArrayOf(fw * 0.94f, fh * 0.16f, fw * 0.70f) to 0x5534A853,
-            floatArrayOf(fw * 0.92f, fh * 0.86f, fw * 0.80f) to 0x55FBBC05,
-            floatArrayOf(fw * 0.12f, fh * 0.88f, fw * 0.85f) to 0x664285F4
+            floatArrayOf(faw * 0.08f, fah * 0.12f, faw * 0.75f) to 0x66EA4335,
+            floatArrayOf(faw * 0.94f, fah * 0.16f, faw * 0.70f) to 0x5534A853,
+            floatArrayOf(faw * 0.92f, fah * 0.86f, faw * 0.80f) to 0x55FBBC05,
+            floatArrayOf(faw * 0.12f, fah * 0.88f, faw * 0.85f) to 0x664285F4
         )
-        specs.forEachIndexed { i, (c, color) ->
-            glowCenters[i][0] = c[0]
-            glowCenters[i][1] = c[1]
-            glowCenters[i][2] = c[2]
-            glowPaints[i].shader = RadialGradient(
+        for ((c, color) in specs) {
+            gp.shader = RadialGradient(
                 c[0], c[1], c[2],
                 intArrayOf(color, Color.TRANSPARENT),
                 null,
                 Shader.TileMode.CLAMP
             )
+            ac.drawCircle(c[0], c[1], c[2], gp)
         }
+        auroraBitmap = bmp
+
         val diag = hypot(fw, fh) * 0.5f
         strokeShader = LinearGradient(
             -diag, 0f, diag, 0f,
@@ -318,10 +343,13 @@ class GestureOverlayView(
         if (phase != Phase.EXITING) startExit(ExitKind.DISMISS)
     }
 
+    fun isExiting(): Boolean = phase == Phase.EXITING
+
     // ------------------------------------------------------------------ touch
 
     override fun onTouchEvent(event: MotionEvent): Boolean {
         if (phase == Phase.EXITING) return true
+        if (event.actionMasked == MotionEvent.ACTION_DOWN) refreshScreenLoc()
         val (x, y) = toLocal(event.rawX, event.rawY)
         val now = SystemClock.uptimeMillis()
 
@@ -751,11 +779,10 @@ class GestureOverlayView(
         scrimPaint.color = Color.argb((150 * global).toInt(), 6, 8, 12)
         canvas.drawRect(0f, 0f, w, h, scrimPaint)
         val tSec = (now - createdAt) / 1000f
-        for (i in 0 until 4) {
-            val breathe = 0.78f + 0.22f * sin(tSec * 2.1f + i * 1.7f)
-            glowPaints[i].alpha = (255 * global * breathe).toInt().coerceIn(0, 255)
-            val c = glowCenters[i]
-            canvas.drawCircle(c[0], c[1], c[2], glowPaints[i])
+        auroraBitmap?.let { bmp ->
+            val breathe = 0.84f + 0.16f * sin(tSec * 2.1f)
+            auroraPaint.alpha = (255 * global * breathe).toInt().coerceIn(0, 255)
+            canvas.drawBitmap(bmp, null, fullRect, auroraPaint)
         }
 
         // 2. Luminous stroke

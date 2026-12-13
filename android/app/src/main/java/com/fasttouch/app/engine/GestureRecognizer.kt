@@ -1,5 +1,6 @@
 package com.fasttouch.app.engine
 
+import java.util.IdentityHashMap
 import kotlin.math.floor
 import kotlin.math.hypot
 import kotlin.math.max
@@ -29,6 +30,16 @@ object GestureRecognizer {
     private const val DEFAULT_NUM_POINTS = 32
     private const val MIN_PATH_LENGTH_PX = 36f
     private const val SCORE_DISTANCE_SCALE = 0.62f
+
+    private val sampleCache = IdentityHashMap<List<List<Point>>, List<Point>>()
+
+    private fun normalizedSample(sample: List<List<Point>>): List<Point> =
+        synchronized(sampleCache) {
+            sampleCache[sample] ?: normalizePoints(sample, DEFAULT_NUM_POINTS).also {
+                if (sampleCache.size > 256) sampleCache.clear()
+                sampleCache[sample] = it
+            }
+        }
 
     private fun euclidean(a: Point, b: Point): Float =
         hypot(a.x - b.x, a.y - b.y)
@@ -159,10 +170,11 @@ object GestureRecognizer {
     private fun cloudDistance(
         ptsA: List<Point>,
         ptsB: List<Point>,
-        startIndex: Int
+        startIndex: Int,
+        matched: BooleanArray
     ): Float {
         val n = ptsA.size
-        val matched = BooleanArray(n)
+        matched.fill(false)
         var sum = 0f
         var i = startIndex
 
@@ -189,7 +201,7 @@ object GestureRecognizer {
         return sum
     }
 
-    private fun greedyCloudMatch(ptsA: List<Point>, ptsB: List<Point>): Float {
+    private fun greedyCloudMatch(ptsA: List<Point>, ptsB: List<Point>, matched: BooleanArray): Float {
         val n = ptsA.size
         if (n == 0 || ptsB.size != n) return Float.POSITIVE_INFINITY
 
@@ -200,8 +212,8 @@ object GestureRecognizer {
 
         var i = 0
         while (i < n) {
-            val d1 = cloudDistance(ptsA, ptsB, i)
-            val d2 = cloudDistance(ptsB, ptsA, i)
+            val d1 = cloudDistance(ptsA, ptsB, i, matched)
+            val d2 = cloudDistance(ptsB, ptsA, i, matched)
             best = min(best, min(d1, d2))
             i += step
         }
@@ -218,15 +230,16 @@ object GestureRecognizer {
         val candidate = normalizePoints(strokes, DEFAULT_NUM_POINTS)
         if (candidate.isEmpty()) return null
 
+        val matched = BooleanArray(candidate.size)
         var bestDistance = Float.POSITIVE_INFINITY
         var bestTemplate: GestureTemplate? = null
 
         for (template in templates) {
             for (sample in template.samples) {
-                val normalizedSample = normalizePoints(sample, DEFAULT_NUM_POINTS)
+                val normalizedSample = normalizedSample(sample)
                 if (normalizedSample.isEmpty()) continue
 
-                val cloudDist = greedyCloudMatch(candidate, normalizedSample)
+                val cloudDist = greedyCloudMatch(candidate, normalizedSample, matched)
                 val dirPenalty = computeDirectionPenalty(strokes, sample)
                 val totalDist = cloudDist + 0.35f * dirPenalty
 

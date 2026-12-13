@@ -31,6 +31,12 @@ object FastTouchRepository {
     @Volatile
     private var appsCache: List<InstalledApp>? = null
 
+    @Volatile
+    private var settingsCache: FastTouchSettings? = null
+
+    @Volatile
+    private var gesturesCache: List<GestureBinding>? = null
+
     /** Cached list of launchable apps. Pass [forceRefresh] after installs/uninstalls. */
     fun loadInstalledApps(context: Context, forceRefresh: Boolean = false): List<InstalledApp> {
         val cached = appsCache
@@ -83,8 +89,9 @@ object FastTouchRepository {
     }
 
     fun loadSettings(context: Context): FastTouchSettings {
+        settingsCache?.let { return it }
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-        val raw = prefs.getString(KEY_SETTINGS, null) ?: return FastTouchSettings()
+        val raw = prefs.getString(KEY_SETTINGS, null) ?: return FastTouchSettings().also { settingsCache = it }
         return try {
             val obj = JSONObject(raw)
             val zObj = obj.optJSONObject("triggerZone")
@@ -117,21 +124,23 @@ object FastTouchRepository {
             )
         } catch (_: Exception) {
             FastTouchSettings()
-        }
+        }.also { settingsCache = it }
     }
 
     fun saveSettings(context: Context, settings: FastTouchSettings) {
+        val safeZone = settings.triggerZone.clamped()
+        val normalized = settings.copy(triggerZone = safeZone)
+        settingsCache = normalized
         val obj = JSONObject().apply {
-            put("enabled", settings.enabled)
-            put("selectionMode", settings.selectionMode.name)
-            put("dwellMs", settings.dwellMs)
-            put("recognitionDelayMs", settings.recognitionDelayMs)
-            put("sensitivity", settings.sensitivity.toDouble())
-            put("haptics", settings.haptics)
-            put("showZoneHint", settings.showZoneHint)
-            put("passThroughTaps", settings.passThroughTaps)
-            put("onlyOnHomeScreen", settings.onlyOnHomeScreen)
-            val safeZone = settings.triggerZone.clamped()
+            put("enabled", normalized.enabled)
+            put("selectionMode", normalized.selectionMode.name)
+            put("dwellMs", normalized.dwellMs)
+            put("recognitionDelayMs", normalized.recognitionDelayMs)
+            put("sensitivity", normalized.sensitivity.toDouble())
+            put("haptics", normalized.haptics)
+            put("showZoneHint", normalized.showZoneHint)
+            put("passThroughTaps", normalized.passThroughTaps)
+            put("onlyOnHomeScreen", normalized.onlyOnHomeScreen)
             put(
                 "triggerZone",
                 JSONObject().apply {
@@ -150,6 +159,7 @@ object FastTouchRepository {
     }
 
     fun loadGestures(context: Context, installedApps: List<InstalledApp>): List<GestureBinding> {
+        gesturesCache?.let { return it }
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         val raw = prefs.getString(KEY_GESTURES, null)
         if (!raw.isNullOrEmpty()) {
@@ -198,7 +208,10 @@ object FastTouchRepository {
                         )
                     )
                 }
-                if (list.isNotEmpty()) return list
+                if (list.isNotEmpty()) {
+                    gesturesCache = list
+                    return list
+                }
             } catch (_: Exception) {
                 // fallback to defaults
             }
@@ -209,6 +222,7 @@ object FastTouchRepository {
     }
 
     fun saveGestures(context: Context, gestures: List<GestureBinding>) {
+        gesturesCache = gestures
         val arr = JSONArray()
         for (g in gestures) {
             val samplesArr = JSONArray()

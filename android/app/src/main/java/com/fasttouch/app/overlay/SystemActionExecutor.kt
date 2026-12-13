@@ -2,16 +2,21 @@ package com.fasttouch.app.overlay
 
 import android.accessibilityservice.AccessibilityService
 import android.app.ActivityOptions
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.hardware.camera2.CameraCharacteristics
 import android.hardware.camera2.CameraManager
 import android.media.AudioManager
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.os.Build
+import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
 import android.view.KeyEvent
+import com.fasttouch.app.R
 import com.fasttouch.app.data.SystemAction
 
 /** Executes built-in system actions and launcher shortcuts triggered by gestures. */
@@ -88,10 +93,54 @@ object SystemActionExecutor {
         null
     }
 
+    /**
+     * Toggles SagerNet/Husi-based VPNs via their Tasker BroadcastReceiver with zero
+     * Activity window creation, completely avoiding Android's sliding black status bar.
+     */
+    fun tryExecuteSilentShortcut(context: Context, uri: String): Boolean {
+        val intent = buildShortcutIntent(uri) ?: return false
+        val comp = intent.component ?: return false
+        if (!comp.className.endsWith(".QuickToggleShortcut")) return false
+
+        val pkg = comp.packageName
+        val receivers = context.packageManager.queryBroadcastReceivers(
+            Intent("com.twofortyfouram.locale.intent.action.FIRE_SETTING").setPackage(pkg),
+            0
+        )
+        val targetReceiver = receivers.firstOrNull { it.activityInfo.exported } ?: return false
+
+        val vpnActive = isVpnActive(context)
+        val bundle = Bundle().apply {
+            putInt("action", if (vpnActive) 1 else 0)
+            putLong("profileId", -1L)
+        }
+        val broadcast = Intent("com.twofortyfouram.locale.intent.action.FIRE_SETTING").apply {
+            component = ComponentName(pkg, targetReceiver.activityInfo.name)
+            putExtra("com.twofortyfouram.locale.intent.extra.BUNDLE", bundle)
+        }
+        return try {
+            context.sendBroadcast(broadcast)
+            true
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    private fun isVpnActive(context: Context): Boolean {
+        val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager ?: return false
+        @Suppress("DEPRECATION")
+        for (net in cm.allNetworks) {
+            val caps = cm.getNetworkCapabilities(net) ?: continue
+            if (caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN)) return true
+        }
+        return false
+    }
+
     fun executeShortcut(context: Context, uri: String) {
+        if (tryExecuteSilentShortcut(context, uri)) return
         val intent = buildShortcutIntent(uri) ?: return
         try {
-            val opts = ActivityOptions.makeCustomAnimation(context, 0, 0).toBundle()
+            val opts = ActivityOptions.makeCustomAnimation(context, R.anim.no_anim, R.anim.no_anim).toBundle()
             context.startActivity(intent, opts)
         } catch (_: Exception) {
         }
