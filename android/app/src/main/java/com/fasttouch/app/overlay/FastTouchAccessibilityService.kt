@@ -12,6 +12,7 @@ import android.provider.Settings
 import android.view.WindowManager
 import android.view.accessibility.AccessibilityEvent
 import android.view.inputmethod.InputMethodManager
+import com.fasttouch.app.R
 
 /**
  * Hosts the gesture overlay directly via TYPE_ACCESSIBILITY_OVERLAY (no persistent notification),
@@ -28,6 +29,10 @@ class FastTouchAccessibilityService : AccessibilityService() {
         var isOnHomeScreen: Boolean = false
             private set
 
+        @Volatile
+        var isInRecents: Boolean = false
+            private set
+
         fun isEnabled(context: Context): Boolean {
             val expected = ComponentName(context, FastTouchAccessibilityService::class.java)
             val enabled = Settings.Secure.getString(
@@ -42,13 +47,19 @@ class FastTouchAccessibilityService : AccessibilityService() {
 
     private var homePackages: Set<String> = emptySet()
     private var imePackages: Set<String> = emptySet()
+    private var recentsKeywords: List<String> = emptyList()
     private var overlayController: OverlayController? = null
 
     override fun onServiceConnected() {
         super.onServiceConnected()
         instance = this
         refreshSystemPackages()
+        recentsKeywords = getString(R.string.a11y_recents_keywords)
+            .split('|')
+            .map { it.trim() }
+            .filter { it.isNotEmpty() }
         isOnHomeScreen = false
+        isInRecents = false
         overlayController = OverlayController(
             context = this,
             windowManager = getSystemService(WINDOW_SERVICE) as WindowManager,
@@ -82,6 +93,7 @@ class FastTouchAccessibilityService : AccessibilityService() {
         overlayController = null
         instance = null
         isOnHomeScreen = true
+        isInRecents = false
         FastTouchOverlayService.syncServiceState(applicationContext)
     }
 
@@ -101,6 +113,18 @@ class FastTouchAccessibilityService : AccessibilityService() {
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         if (event?.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return
         val pkg = event.packageName?.toString() ?: return
+        val cls = event.className?.toString().orEmpty()
+        val changes = event.contentChangeTypes
+
+        // Detect Recents / Overview across Pixel Launcher, QuickStep, One UI, and HyperOS.
+        if (isRecentsClassName(cls)) {
+            val entering = (changes and AccessibilityEvent.CONTENT_CHANGE_TYPE_PANE_DISAPPEARED) == 0
+            if (isInRecents != entering) {
+                isInRecents = entering
+                overlayController?.reloadState()
+            }
+            return
+        }
 
         // Ignore transient/system windows (notifications, volume, keyboard, own overlay).
         if (pkg == packageName ||
@@ -112,10 +136,31 @@ class FastTouchAccessibilityService : AccessibilityService() {
         }
 
         val onHome = pkg in homePackages
-        if (onHome != isOnHomeScreen) {
+        val nextInRecents = if (onHome && isRecentsEventText(event)) {
+            (changes and AccessibilityEvent.CONTENT_CHANGE_TYPE_PANE_DISAPPEARED) == 0
+        } else {
+            false
+        }
+
+        if (onHome != isOnHomeScreen || nextInRecents != isInRecents) {
             isOnHomeScreen = onHome
+            isInRecents = nextInRecents
             overlayController?.reloadState()
         }
+    }
+
+    private fun isRecentsClassName(cls: String): Boolean =
+        cls.contains("Recents", ignoreCase = true) ||
+            cls.contains("Overview", ignoreCase = true)
+
+    private fun isRecentsEventText(event: AccessibilityEvent): Boolean {
+        if (recentsKeywords.isEmpty()) return false
+        val joined = buildString {
+            event.text?.forEach { append(it).append(' ') }
+            event.contentDescription?.let { append(it) }
+        }
+        if (joined.isBlank()) return false
+        return recentsKeywords.any { joined.contains(it, ignoreCase = true) }
     }
 
     override fun onInterrupt() = Unit

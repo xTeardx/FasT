@@ -138,6 +138,8 @@ class OverlayController(
         val hasHostPermission = windowType == WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY ||
             Settings.canDrawOverlays(context)
         val onAwakeLockScreen = interactive && keyguardManager.isKeyguardLocked
+        val inRecents = FastTouchAccessibilityService.instance != null &&
+            FastTouchAccessibilityService.isInRecents
         val pausedInOtherApp = settings.onlyOnHomeScreen &&
             !onAwakeLockScreen &&
             FastTouchAccessibilityService.instance != null &&
@@ -148,7 +150,7 @@ class OverlayController(
             removeOverlay()
             return
         }
-        if (FastTouchOverlayService.isAppInForeground || pausedInOtherApp) {
+        if (FastTouchOverlayService.isAppInForeground || inRecents || pausedInOtherApp) {
             removeTriggerPad()
             if (overlayView?.isExiting() != true) removeOverlay()
             return

@@ -3,6 +3,7 @@
     <string name="app_name">Fast Touch</string>
     <string name="a11y_label">Fast Touch · сквозные касания</string>
     <string name="a11y_description">Передаёт обычные касания в зоне жестов приложениям под ней и определяет рабочий стол. Fast Touch не читает содержимое экрана.</string>
+    <string name="a11y_recents_keywords">недавние приложения|нет недавних|обзор|recent apps|no recent items|overview</string>
 
     <!-- Tabs -->
     <string name="tab_dashboard">Главная</string>

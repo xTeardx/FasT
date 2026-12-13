@@ -3,6 +3,7 @@
     <string name="app_name">Fast Touch</string>
     <string name="a11y_label">Fast Touch · Touch pass-through</string>
     <string name="a11y_description">Forwards regular taps inside the gesture zone to apps underneath and detects the home screen. Fast Touch does not read screen content.</string>
+    <string name="a11y_recents_keywords">recent apps|no recent items|overview</string>
 
     <!-- Tabs -->
     <string name="tab_dashboard">Home</string>
