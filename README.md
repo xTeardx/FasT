@@ -29,7 +29,7 @@
 <div align="center">
   <img src="docs/assets/demo.gif" alt="FasT Live Demo" width="820" />
   <br />
-  <sub>One thumb. Any screen. Draw <b>T</b> for Telegram, <b>V</b> to toggle VPN, or <b>C</b> for a smart folder.</sub>
+  <sub>One thumb. Any screen. Draw <b>T</b> for Telegram, <b>V</b> to toggle VPN, or <b>C</b> for a smart folder. The Thumb Zone can be made completely invisible in Settings.</sub>
 </div>
 
 ---

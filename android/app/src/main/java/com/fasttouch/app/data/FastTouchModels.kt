@@ -71,11 +71,11 @@ data class FastTouchSettings(
     val selectionMode: SelectionMode = SelectionMode.TAP,
     val dwellMs: Int = 320,
     /** Pause after the finger is lifted before the gesture is recognized (0 = instant). */
-    val recognitionDelayMs: Int = DelayPresets.DEFAULT,
+    val recognitionDelayMs: Int = DelayPresets.INSTANT,
     /** Minimum recognizer score, 0.40 (lenient) .. 0.80 (strict). */
     val sensitivity: Float = 0.58f,
     val haptics: Boolean = true,
-    val showZoneHint: Boolean = false,
+    val showZoneHint: Boolean = true,
     val passThroughTaps: Boolean = true,
     val onlyOnHomeScreen: Boolean = true,
     val triggerZone: TriggerZone = TriggerZone()

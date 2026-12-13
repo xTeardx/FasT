@@ -115,11 +115,11 @@ object FastTouchRepository {
                     SelectionMode.TAP
                 },
                 dwellMs = obj.optInt("dwellMs", 320),
-                recognitionDelayMs = obj.optInt("recognitionDelayMs", DelayPresets.DEFAULT)
+                recognitionDelayMs = obj.optInt("recognitionDelayMs", DelayPresets.INSTANT)
                     .coerceIn(0, DelayPresets.MAX),
                 sensitivity = obj.optDouble("sensitivity", 0.58).toFloat().coerceIn(0.4f, 0.8f),
                 haptics = obj.optBoolean("haptics", true),
-                showZoneHint = obj.optBoolean("showZoneHint", false),
+                showZoneHint = obj.optBoolean("showZoneHint", true),
                 passThroughTaps = obj.optBoolean("passThroughTaps", true),
                 onlyOnHomeScreen = obj.optBoolean("onlyOnHomeScreen", true),
                 triggerZone = zone
