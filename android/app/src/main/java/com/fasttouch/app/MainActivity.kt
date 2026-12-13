@@ -82,11 +82,11 @@ import com.fasttouch.app.overlay.FastTouchOverlayService
 import com.fasttouch.app.overlay.FastTouchTileService
 import com.fasttouch.app.ui.DashboardScreen
 import com.fasttouch.app.ui.FastTouchTheme
-import com.fasttouch.app.ui.GestureEditorScreen
 import com.fasttouch.app.ui.GesturesScreen
 import com.fasttouch.app.ui.Motion
 import com.fasttouch.app.ui.SettingsScreen
 import com.fasttouch.app.ui.bouncyClickable
+import com.fasttouch.app.ui.editor.GestureEditorScreen
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -228,7 +228,7 @@ fun FastTouchRoot() {
         controller.refreshPermissions()
     }
 
-    val lifecycleOwner = androidx.compose.ui.platform.LocalLifecycleOwner.current
+    val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) controller.refreshPermissions()
